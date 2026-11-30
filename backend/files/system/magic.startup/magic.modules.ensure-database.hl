@@ -177,14 +177,41 @@ slots.create:magic.modules.ensure-database
                      script:x:@.dp/#
             .catch
 
-               // Logging exception.
-               log.error:Something went wrong as we tried to execute plugin database migration script
-                  script:x:@.dp/#
-                  error:x:@.arguments/*/message
+               /*
+                * Every migration script runs on every start, so a script that is not written to be
+                * re-runnable fails once its change exists, e.g. a table it creates or a column it adds.
+                * That is not an error, so it is logged as information, with the database's own message.
+                */
+               strings.to-lower:x:@.arguments/*/message
+               if
+                  or
+                     strings.contains:x:@strings.to-lower
+                        .:already exists
+                     strings.contains:x:@strings.to-lower
+                        .:duplicate column
+                     strings.contains:x:@strings.to-lower
+                        .:duplicate key name
+                     strings.contains:x:@strings.to-lower
+                        .:there is already an object named
+                     strings.contains:x:@strings.to-lower
+                        .:column names in each table must be unique
+                  .lambda
 
-               // Ensuring slot returns false.
-               set-value:x:@.result
-                  .:bool:false
+                     // The change the script makes already exists.
+                     log.info:Database migration script already applied
+                        script:x:@.dp/#
+                        message:x:@.arguments/*/message
+
+               else
+
+                  // Logging exception.
+                  log.error:Something went wrong as we tried to execute plugin database migration script
+                     script:x:@.dp/#
+                     error:x:@.arguments/*/message
+
+                  // Ensuring slot returns false.
+                  set-value:x:@.result
+                     .:bool:false
 
    // Returning result of invocation to caller.
    return
