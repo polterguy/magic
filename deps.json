@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-30T23:29:10Z",
+ "generated": "2026-12-01T22:39:03Z",
  "commit": "427a8abf2bf990ad35d3f6dcbc3fc5419cfc8546",
  "open": {
-  "critical": 0,
-  "high": 0,
+  "critical": 1,
+  "high": 2,
   "moderate": 0,
   "low": 0
  },
- "open-count": 0,
+ "open-count": 3,
  "suppressed": {
   "critical": 0,
   "high": 0,
@@ -15,6 +15,40 @@
   "low": 0
  },
  "suppressed-count": 0,
- "findings-count": 0,
- "findings": []
+ "findings-count": 3,
+ "findings": [
+  {
+   "ecosystem": "npm",
+   "package": "cross-spawn",
+   "version": "7.0.0 - 7.0.6",
+   "severity": "critical",
+   "advisory": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
+  {
+   "ecosystem": "npm",
+   "package": "minimatch",
+   "version": "7.4.0 - 11.0.7",
+   "severity": "high",
+   "advisory": "https://github.com/advisories/GHSA-cf2h-pxjq-68xw",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
+  {
+   "ecosystem": "npm",
+   "package": "ws",
+   "version": "7.0.0 - 7.5.13",
+   "severity": "high",
+   "advisory": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  }
+ ]
 }
