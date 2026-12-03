@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-03T03:49:31Z",
- "commit": "427a8abf2bf990ad35d3f6dcbc3fc5419cfc8546",
+ "generated": "2026-12-03T08:58:52Z",
+ "commit": "5d3430e5be52158b120ef8f2d3fc93f4b392c988",
  "open": {
   "critical": 1,
-  "high": 2,
+  "high": 1,
   "moderate": 0,
   "low": 0
  },
- "open-count": 3,
+ "open-count": 2,
  "suppressed": {
   "critical": 0,
   "high": 0,
@@ -15,7 +15,7 @@
   "low": 0
  },
  "suppressed-count": 0,
- "findings-count": 3,
+ "findings-count": 2,
  "findings": [
   {
    "ecosystem": "npm",
@@ -23,17 +23,6 @@
    "version": "7.0.0 - 7.0.6",
    "severity": "critical",
    "advisory": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
-   "projects": 1,
-   "suppressed": false,
-   "reason": null,
-   "fix": true
-  },
-  {
-   "ecosystem": "npm",
-   "package": "minimatch",
-   "version": "7.4.0 - 11.0.7",
-   "severity": "high",
-   "advisory": "https://github.com/advisories/GHSA-cf2h-pxjq-68xw",
    "projects": 1,
    "suppressed": false,
    "reason": null,
