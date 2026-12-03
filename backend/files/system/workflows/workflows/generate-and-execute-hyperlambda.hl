@@ -7,6 +7,19 @@
    // Mandatory argument describing the Hyperlambda code you want to generate.
    prompt:string
 
+/*
+ * Rejecting a request for an "Executable Hyperlambda file" before invoking the generator. Such a
+ * file takes arguments, which code executed once by this function can never receive.
+ */
+strings.to-lower:x:@.arguments/*/prompt
+if
+   strings.contains:x:@strings.to-lower
+      .:executable hyperlambda file
+   .lambda
+      throw:"The prompt asks for an 'Executable Hyperlambda file', which is a reusable file taking arguments, and this function only runs code once. Describe the job without calling it a file, or generate a saved file with the generate-hyperlambda function and its [filename] argument."
+         status:int:400
+         public:bool:true
+
 // Parametrising HTTP invocation.
 add:x:./*/http.post/*/payload
    get-nodes:x:@.arguments/*/prompt
