@@ -1,20 +1,8 @@
 
 /*
  * The preferred way to create or change Hyperlambda - reach for this before writing any by hand.
- * Generates correct Hyperlambda code according to the specified [prompt], and saves it directly
- * when [filename] is supplied.
- *
- * To change an existing file rather than create one, pass its current contents as [old_code] and
- * describe only the change in [prompt]. Without [old_code] the call regenerates the file from the
- * prompt alone, discarding everything the prompt did not mention.
- *
- * Describe WHAT you want in plain language — the operation, table/columns, database, and any
- * access restriction. Do NOT write Hyperlambda yourself or describe node structure or indentation;
- * the generator produces mostly correct syntax if given a correct prompt.
- *
- * To understand Hyperlambda, and which capabilities you've got, and slots you can use, you can
- * fetch https://hyperlambda.dev/magic/modules/docs/slots that returns JSON declarations of
- * every single slot, its arguments, etc.
+ * Generates Hyperlambda from [prompt], and saves it when [filename] is supplied. One prompt can
+ * describe a complete workflow. To change an existing file, pass it as [old_code].
  */
 .arguments
 
@@ -22,18 +10,11 @@
    _session:string
 
    /*
-    * Mandatory. The docstring of the file the generator will write. The generator sees nothing but
-    * this text - not your database, not your files, not this conversation - so write it as the
-    * precise comment a maintainer would put at the top of the finished file: what the code does,
-    * stated as an action. Name the database and its type, every table and column, every argument
-    * with its exact type and default, the exact output shape with field names, the role required
-    * if any, and every literal - paths, URLs, email subjects, thresholds, sort orders. A fact that
-    * is not in this text does not exist; "some data from a database" produces garbage. Know the
-    * schema before prompting against a database. Describe the action, never the Hyperlambda.
-    * When [old_code] is supplied, describe only the change to apply to it - "add paging", not the
-    * whole endpoint.
-    *
-    * This argument must be enough by itself to 100% perfectly being able to reproduce the exact code.
+    * Mandatory. The comment a maintainer would put at the top of the finished file - the generator
+    * sees nothing else. State the contract, not the steps: arguments (name, type, mandatory,
+    * default), everything the code touches (database and its type, tables, columns, paths, URLs,
+    * config keys, recipients), the rules (filters, thresholds, sort order, required role), errors,
+    * and the output shape with field names. With [old_code], describe only the change.
     */
    prompt:string
 
@@ -53,9 +34,8 @@
    include_code:bool
 
    /*
-    * Optional existing code you want changed. Supply it when modifying a file rather than creating
-    * one, and describe only the change in [prompt] - the generator then keeps the comment the file
-    * already had instead of replacing it with a description of the change.
+    * Optional current contents of a file to change. Without it the file is regenerated from
+    * [prompt] alone, losing everything the prompt does not mention.
     */
    old_code:string
 
@@ -71,6 +51,57 @@ if
       .:
    .lambda
       remove-nodes:x:@.arguments/*/filename
+
+/*
+ * Rejecting delivery mistakes before invoking the generator, so a wrong call costs nothing and the
+ * caller learns the convention from the error. An "Executable Hyperlambda file" takes arguments,
+ * which only a saved file can receive.
+ */
+strings.to-lower:x:@.arguments/*/prompt
+if
+   and
+      strings.contains:x:@strings.to-lower
+         .:executable hyperlambda file
+      or
+         not-exists:x:@.arguments/*/filename
+         null:x:@.arguments/*/filename
+   .lambda
+      throw:"The prompt asks for an 'Executable Hyperlambda file', which is a reusable file taking arguments, so pass [filename]: /modules/<module>/<name>.<verb>.hl for an HTTP endpoint, or a plain .hl file for a function other code invokes. To run something once instead, use [immediate_mode] and describe the job without calling it a file."
+         status:int:400
+         public:bool:true
+if
+   and
+      exists:x:@.arguments/*/filename
+      not-null:x:@.arguments/*/filename
+      eq:x:@.arguments/*/immediate_mode
+         .:bool:true
+   .lambda
+      throw:"Pass [filename] to save a reusable file, or [immediate_mode] to run code once, not both."
+         status:int:400
+         public:bool:true
+if
+   and
+      exists:x:@.arguments/*/filename
+      not-null:x:@.arguments/*/filename
+      not
+         strings.ends-with:x:@.arguments/*/filename
+            .:.hl
+   .lambda
+      throw:"[filename] is where the generated Hyperlambda is saved, so it must end with .hl. Files the code reads or writes belong in the prompt, and a job that should happen once runs with [immediate_mode] and no [filename]."
+         status:int:400
+         public:bool:true
+if
+   and
+      or
+         not-exists:x:@.arguments/*/filename
+         null:x:@.arguments/*/filename
+      not
+         eq:x:@.arguments/*/immediate_mode
+            .:bool:true
+   .lambda
+      throw:"Nothing would happen: without [filename] or [immediate_mode] you only get code back. Pass [filename] to keep the code as a reusable file, or [immediate_mode] to run it now."
+         status:int:400
+         public:bool:true
 
 try
    add:x:./*/http.post/*/payload
@@ -192,6 +223,15 @@ try
             .
                saved:bool:true
                filename:x:@.arguments/*/filename
+         // Warning when the saved code installs a task, since nothing runs it and so no task exists.
+         if
+            and
+               exists:x:@hyper2lambda/*/tasks.create
+               not-exists:x:@hyper2lambda/*/.arguments
+            .lambda
+               add:x:@try/*/yield
+                  .
+                     task_warning:"This code installs a task but was only saved, so no task exists until it runs. Generate it again with [immediate_mode] and no [filename]."
 
          // Returning the arguments the generated file accepts, since the caller does not get the code.
          add:x:@try/*/yield
