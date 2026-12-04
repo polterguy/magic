@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-04T05:14:01Z",
- "commit": "9b333e1684380ea259be396cdc010f28406101ed",
+ "generated": "2026-12-04T09:30:04Z",
+ "commit": "12bacda9aa42d9e1fdc0d6a2aa6caeb1b4c993aa",
  "open": {
-  "critical": 1,
+  "critical": 0,
   "high": 2,
   "moderate": 0,
   "low": 0
  },
- "open-count": 3,
+ "open-count": 2,
  "suppressed": {
   "critical": 0,
   "high": 0,
@@ -15,19 +15,8 @@
   "low": 0
  },
  "suppressed-count": 0,
- "findings-count": 3,
+ "findings-count": 2,
  "findings": [
-  {
-   "ecosystem": "npm",
-   "package": "cross-spawn",
-   "version": "7.0.0 - 7.0.6",
-   "severity": "critical",
-   "advisory": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
-   "projects": 1,
-   "suppressed": false,
-   "reason": null,
-   "fix": true
-  },
   {
    "ecosystem": "npm",
    "package": "dompurify",
