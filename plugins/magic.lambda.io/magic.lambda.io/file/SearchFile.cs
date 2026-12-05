@@ -20,6 +20,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "io.file.search",
+        PinRequired = true,
         Description = "Searches for files on the server",
         ValueKind = "folder-path",
         ValueDescription = "Folder path to search from",
@@ -60,8 +61,8 @@ namespace magic.lambda.io.file
         {
             var args = GetArgs(input);
             var rootFolder = _rootResolver.AbsolutePath(args.Folder);
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, rootFolder);
-            var files = _service.ListAll(rootFolder).Where(x => !Utilities.IsConfig(signaler, _rootResolver, x));
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, rootFolder);
+            var files = _service.ListAll(rootFolder).Where(x => !Utilities.IsRestricted(signaler, _rootResolver, x));
 
             foreach (var filename in files)
             {

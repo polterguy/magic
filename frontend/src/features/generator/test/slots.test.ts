@@ -18,6 +18,7 @@ import {
   refusedSlots,
   ruleIsIncomplete,
   UNPINNED_RISK_SLOTS,
+  unpinnedPinRequired,
 } from '../lib/slots';
 import { RoleRule } from '../lib/types';
 
@@ -130,6 +131,27 @@ describe('fileSystemPin', () => {
       const pinned = fileSystemPin(slot, '/x', '');
       expect(pinned).toBe(slot + (FOLDER_KIND_SLOTS.has(slot) ? ':/x/' : ':/x/*'));
     }
+  });
+});
+
+describe('unpinnedPinRequired', () => {
+  it('returns reading slots granted without a pin', () => {
+    expect(unpinnedPinRequired('io.file.load\nmath.add\nload-file\nio.file.search')).toEqual([
+      'io.file.load',
+      'load-file',
+      'io.file.search',
+    ]);
+  });
+
+  it('treats an empty or blank pin as unpinned', () => {
+    expect(unpinnedPinRequired('io.file.load:')).toEqual(['io.file.load']);
+    expect(unpinnedPinRequired('io.file.load:   ')).toEqual(['io.file.load']);
+  });
+
+  it('accepts pinned reading slots and other slots', () => {
+    expect(
+      unpinnedPinRequired('io.file.load:/etc/*.conf\nio.file.list:/etc/\nmath.add\nhttp.get'),
+    ).toEqual([]);
   });
 });
 
