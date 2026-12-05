@@ -76,6 +76,81 @@ if
 // Ensures user is authorized to access endpoint.
 auth.ticket.verify:root
 
+/*
+ * Primary keys arrive in two shapes: {"name":"id","type":"long"}, which PUT reads, and {"id":"long"},
+ * which DELETE reads. Callers mix them up, and PUT then generated an argument with an empty name, a
+ * mandatory check that checked nothing, and a [where] built from whatever argument came first.
+ * So both verbs accept both shapes, and a key without a column name is rejected.
+ */
+for-each:x:@.arguments/*/args/*/primary/*
+   if
+      exists:x:@.dp/#/*/name
+      .lambda
+
+         // {"name":"id","type":"long"} - DELETE wants it as {"id":"long"}.
+         if
+            eq:x:@.arguments/*/verb
+               .:delete
+            .lambda
+               .col
+               set-value:x:@.col
+                  get-value:x:@.dp/#/*/name
+               .typ
+               set-value:x:@.typ
+                  get-value:x:@.dp/#/*/type
+               remove-nodes:x:@.dp/#/*
+               add:x:@.dp/#
+                  .
+                     column
+               set-name:x:@.dp/#/0
+                  get-value:x:@.col
+               set-value:x:@.dp/#/0
+                  get-value:x:@.typ
+   else-if
+      and
+         eq
+            get-count:x:@.dp/#/*
+            .:int:1
+         eq:x:@.arguments/*/verb
+            .:put
+      .lambda
+
+         // {"id":"long"} - PUT wants it as {"name":"id","type":"long"}.
+         .col
+         set-value:x:@.col
+            get-name:x:@.dp/#/0
+         .typ
+         set-value:x:@.typ
+            get-value:x:@.dp/#/0
+         remove-nodes:x:@.dp/#/*
+         unwrap:x:+/*/*
+         add:x:@.dp/#
+            .
+               name:x:@.col
+               type:x:@.typ
+
+// A primary key without a column name would become an argument with an empty name.
+for-each:x:@.arguments/*/args/*/primary/*
+   .col
+   if
+      eq:x:@.arguments/*/verb
+         .:put
+      .lambda
+         set-value:x:@.col
+            get-value:x:@.dp/#/*/name
+   else
+      set-value:x:@.col
+         get-name:x:@.dp/#/0
+   if
+      or
+         null:x:@.col
+         eq:x:@.col
+            .:
+      .lambda
+         throw:"Every primary key needs a column name, e.g. {\"name\":\"id\",\"type\":\"long\"} or {\"id\":\"long\"}."
+            public:true
+            status:int:400
+
 // Synchronising access to endpoint to avoid race condition.
 semaphore:crudifier
 
