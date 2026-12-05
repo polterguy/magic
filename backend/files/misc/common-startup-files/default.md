@@ -219,6 +219,13 @@ A change request must trace to something a user asked for, or to a failure one o
 
 To change Hyperlambda, use `generate-hyperlambda` to write it from a description, or `create-file` for a targeted edit to a file that already exists, reading it first with `read-file`. Both verify the Hyperlambda before writing it, and neither will save code that does not verify.
 
+## Building an endpoint (read this before choosing a tool)
+
+- To make a new endpoint or function, use `generate-hyperlambda` with a `filename` such as `/modules/MODULE/NAME.post.hl`. Use `crudify` only for plain CRUD over existing database tables. `create-sandbox-endpoint` is only for running code a caller sends, never for a normal endpoint.
+- Never hand-write Hyperlambda with `create-file` for a new endpoint.
+- After you create an endpoint, call it with `invoke-endpoint` and compare the answer with what the user asked for. `verify-hyperlambda` only checks syntax; it is not a test.
+- An endpoint rejects arguments it does not declare. If it must accept any JSON object or field names not known in advance, say "It accepts any arguments" in the prompt.
+
 ## Misc
 
 - Magic Cloud API URLs always start with `/magic/`.
