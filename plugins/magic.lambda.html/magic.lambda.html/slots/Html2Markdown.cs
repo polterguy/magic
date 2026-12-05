@@ -41,6 +41,7 @@ namespace magic.lambda.html.slots
             // Loading HTML document.
             var doc = new HtmlDocument();
             doc.LoadHtml(html);
+            HtmlDepth.Ensure(doc.DocumentNode);
 
             // Figuring out document URL.
             var url = input.Children.FirstOrDefault(x => x.Name == "url")?.GetEx<string>();
