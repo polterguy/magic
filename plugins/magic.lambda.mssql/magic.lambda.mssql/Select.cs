@@ -16,6 +16,7 @@ namespace magic.lambda.mssql
     /// </summary>
     [Slot(
         Name = "mssql.select",
+        Whitelistable = false,
         Description = "Executes a SELECT query on the current SQL Server connection",
         ValueKind = "sql-select",
         ValueDescription = "SQL query to execute",

@@ -17,6 +17,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mysql.select",
+        Whitelistable = false,
         Description = "Executes a SELECT query on the current MySQL connection",
         ValueKind = "sql-select",
         ValueDescription = "SQL query to execute",

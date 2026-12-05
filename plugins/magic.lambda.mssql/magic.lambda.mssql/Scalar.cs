@@ -15,6 +15,7 @@ namespace magic.lambda.mssql
     /// </summary>
     [Slot(
         Name = "mssql.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current SQL Server connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",

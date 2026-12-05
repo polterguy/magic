@@ -14,6 +14,7 @@ namespace magic.data.common.slots
     /// </summary>
     [Slot(
         Name = "data.execute",
+        Whitelistable = false,
         Description = "Executes SQL against the current database connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",

@@ -15,6 +15,7 @@ namespace magic.lambda.mssql
     /// </summary>
     [Slot(
         Name = "mssql.execute",
+        Whitelistable = false,
         Description = "Executes SQL on the current SQL Server connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",

@@ -14,6 +14,7 @@ namespace magic.data.common.slots
     /// </summary>
     [Slot(
         Name = "data.select",
+        Whitelistable = false,
         Description = "Executes a query and returns rows from the current database connection",
         ValueKind = "sql-select",
         ValueDescription = "SQL query to execute",

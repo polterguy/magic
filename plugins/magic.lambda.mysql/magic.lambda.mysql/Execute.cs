@@ -15,6 +15,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mysql.execute",
+        Whitelistable = false,
         Description = "Executes SQL on the current MySQL connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",

@@ -19,7 +19,7 @@ namespace magic.library.tests
      * which git reads as options, and [--upload-pack] and [--receive-pack] run a command, and the rest read or rewrite any repository the server can reach,
      * and so are the GitHub slots, which act with the server's token. The slots that read the server's log can't be granted either, since a log can carry stack traces and context
      * that only the host should see. The [io] slots that change the file system are on it too, since a sandbox that has to
-     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. Notice, [python.execute] is also never whitelistable, but the python
+     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. So are the raw SQL slots, [select], [scalar] and [execute] for [data] and every dialect, since a pinned [data.connect] only picks the database the connection opens, while SQL text reaches every other database the login can, through ATTACH, cross-database names or the engine's own functions - a sandbox gets [data.read], [data.create], [data.update] and [data.delete] instead, which build their own SQL. Notice, [python.execute] is also never whitelistable, but the python
      * plugin is referenced by the backend and not by magic.library, so it can't be checked here.
      */
     public class WhitelistableTests
@@ -31,6 +31,9 @@ namespace magic.library.tests
             "config.load",
             "config.save",
             "config.section",
+            "data.execute",
+            "data.scalar",
+            "data.select",
             "function",
             "git.branch.list",
             "git.checkout",
@@ -67,6 +70,15 @@ namespace magic.library.tests
             "log.get",
             "log.query",
             "log.timeshift",
+            "mssql.execute",
+            "mssql.scalar",
+            "mssql.select",
+            "mysql.execute",
+            "mysql.scalar",
+            "mysql.select",
+            "pgsql.execute",
+            "pgsql.scalar",
+            "pgsql.select",
             "puppeteer.click",
             "puppeteer.close",
             "puppeteer.connect",
@@ -84,7 +96,10 @@ namespace magic.library.tests
             "puppeteer.wait-for-url",
             "slots.create",
             "slots.delete",
+            "sqlite.execute",
             "sqlite.load-extension",
+            "sqlite.scalar",
+            "sqlite.select",
             "system.compile",
             "system.execute",
             "system.plugin.execute",
