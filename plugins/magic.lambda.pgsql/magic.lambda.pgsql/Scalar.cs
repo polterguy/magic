@@ -15,6 +15,7 @@ namespace magic.lambda.pgsql
     /// </summary>
     [Slot(
         Name = "pgsql.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current PostgreSQL connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",

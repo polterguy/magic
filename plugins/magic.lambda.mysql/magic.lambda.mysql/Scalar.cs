@@ -16,6 +16,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mysql.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current MySQL connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",

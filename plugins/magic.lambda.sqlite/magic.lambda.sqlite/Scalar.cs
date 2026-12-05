@@ -15,6 +15,7 @@ namespace magic.lambda.sqlite
     /// </summary>
     [Slot(
         Name = "sqlite.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current SQLite connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",

@@ -15,6 +15,7 @@ namespace magic.lambda.sqlite
     /// </summary>
     [Slot(
         Name = "sqlite.execute",
+        Whitelistable = false,
         Description = "Executes SQL on the current SQLite connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",

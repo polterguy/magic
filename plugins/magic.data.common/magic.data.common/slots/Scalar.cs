@@ -14,6 +14,7 @@ namespace magic.data.common.slots
     /// </summary>
     [Slot(
         Name = "data.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current database connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",

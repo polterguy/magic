@@ -15,6 +15,7 @@ namespace magic.lambda.pgsql
     /// </summary>
     [Slot(
         Name = "pgsql.execute",
+        Whitelistable = false,
         Description = "Executes SQL on the current PostgreSQL connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",
