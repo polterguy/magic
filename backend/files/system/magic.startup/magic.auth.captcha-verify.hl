@@ -6,46 +6,28 @@
  * amount of trailing zeros, which can only be created by brute force until a valid hash
  * has been generated.
  *
- * The slot handles two different versions of a token, one that relies upon it being
- * generated less than [age] milliseconds ago. The other being based upon a challenge.
+ * Every token is based upon a challenge, created by the /magic/system/misc/challenge endpoint
+ * and kept in the cache for 30 seconds. The challenge is removed from the cache the first time a
+ * token based upon it is verified, so each token is accepted exactly once - a replayed token is
+ * refused. The magic-captcha-challenge.js file fetches a challenge and solves it automatically.
  *
- * The challenge logic is more verbose since it relies upon another HTTP invocation having
- * generated the challenge, while the age logic relies upon the UNIX timestamp on the client
- * and the server being synchronised. Generally the challenge-based version is more stable,
- * since it doesn't require the client and the server being perfectly synchronised towards
- * their time servers, which might happen every once in a while.
- *
- * The [age] argument is the how old the token can maximumly be before it's considered invalid.
- * [age] is measured in milliseconds, implying 5,000 in age implies the token needs to be
- * created less than 5 seconds ago on the client. The default value for [age] is 10,000, implying
- * 10 seconds, and the default value for [workload] is 3, implying it requires up to 4,096
- * hashing iterations on average, while the client has 10 seconds to generate a valid token.
- *
- * The magic-captcha.js file will generate a valid [age] token, assuming the [workload] argument to
- * this slot was the same or less than the workload argument to the `mcaptcha.token` function
- * invocation on the client.
- *
- * The magic-captcha-challenge.js file will generate a challenge-based token and automatically
- * invoke the server to create a new challenge before trying to solve the token. If the challenge
- * has not been previously created on the server less than 5 minutes ago, the challenge-based
- * token will not be accepted.
+ * The default value for [workload] is 3, implying it requires 4,096 hashing iterations on average.
+ * The client must use the same or a higher workload than this slot is given.
  */
 slots.create:magic.auth.captcha-verify
 
    // Sanity checking invocation.
    validators.mandatory:x:@.arguments/*/token
    validators.integer:x:@.arguments/*/workload
-   validators.integer:x:@.arguments/*/age
    validators.default:x:@.arguments
       workload:int:3
-      age:int:10000
 
    /*
     * Splitting token string into entities,
-    * being hash + Unix timestamp when generated + seed value leading to enough trailing zeros.
+    * being hash + challenge it was generated for + seed value leading to enough trailing zeros.
     */
    .token
-   .time-challenge
+   .challenge
    .seed
    strings.split:x:@.arguments/*/token
       .:;
@@ -56,61 +38,39 @@ slots.create:magic.auth.captcha-verify
       .lambda
 
          // Token does not contain 3 parts.
-         throw:"Invalid CAPTCHA token, token did not have 3 parts. A valid Magic CAPTCHA token requires 3 parts; actual token, UNIX time and seed value used to generate token."
+         throw:"Invalid CAPTCHA token, token did not have 3 parts. A valid Magic CAPTCHA token requires 3 parts; actual token, challenge and seed value used to generate token."
             status:int:400
             public:bool:true
 
    set-value:x:@.token
       strings.to-lower:x:@strings.split/0
-   set-value:x:@.time-challenge
+   set-value:x:@.challenge
       get-value:x:@strings.split/1
    set-value:x:@.seed
       convert:x:@strings.split/2
          type:long
 
-   // Checking what type of token we've got, options are age-based and challenge based.
+   /*
+    * Making sure the challenge was issued by this server and has not been used before. Every
+    * challenge starts with 'c_', so nothing else can match a cache entry by accident.
+    */
    if
-      strings.starts-with:x:@.time-challenge
-         .:c_
+      or
+         not
+            strings.starts-with:x:@.challenge
+               .:c_
+         neq
+            cache.get:x:@.challenge
+            .:valid
       .lambda
 
-         // Challenge-based token, making sure challenge exists in cache.
-         if
-            neq
-               cache.get:x:@.time-challenge
-               .:valid
-            .lambda
+         // Challenge for token was not valid.
+         throw:"Invalid CAPTCHA token. Challenge for token was not valid, or the token was already used."
+            status:int:400
+            public:bool:true
 
-               // Challenge for token was not valid
-               throw:"Invalid CAPTCHA token. Challenge for token was not valid."
-                  status:int:400
-                  public:bool:true
-
-         // Removing challenge from cache to avoid user using it twice.
-         cache.set:x:@.time-challenge
-
-   else
-
-      // Verifying token was generated on client less than [age] seconds ago.
-      set-value:x:@.time-challenge
-         convert:x:@.time-challenge
-            type:long
-      if
-         or
-            lt
-               math.add
-                  get-value:x:@.time-challenge
-                  get-value:x:@.arguments/*/age
-               date.unix
-            mt
-               get-value:x:@.time-challenge
-               date.unix
-         .lambda
-
-            // Token is either older than [age] seconds or created in "the future".
-            throw:"Invalid CAPTCHA token. Please check your computer's BIOS time if you suspect this is a mistake."
-               status:int:400
-               public:bool:true
+   // Removing challenge from cache to avoid user using it twice.
+   cache.set:x:@.challenge
 
    // Verifying CAPTCHA token ends with enough trailing zeros.
    .endswith:
@@ -145,13 +105,13 @@ slots.create:magic.auth.captcha-verify
    crypto.hash.sha256:x:-
 
    /*
-    * Concatenating server's auth secret with timestamp for when token was created,
+    * Concatenating server's auth secret with the challenge the token was created for,
     * in addition to seed used to generate valid token with enough trailing zeros.
     */
    strings.concat
       get-value:x:@crypto.hash.sha256
       .:;
-      get-value:x:@.time-challenge
+      get-value:x:@.challenge
       .:;
       get-value:x:@.seed
 

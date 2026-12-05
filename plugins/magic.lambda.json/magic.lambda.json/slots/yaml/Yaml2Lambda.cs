@@ -40,6 +40,7 @@ namespace magic.lambda.json.slots.yaml
 
             // Getting YAML content.
             var yaml = input.GetEx<string>();
+            YamlGuard.Ensure(yaml);
 
             // Creating a string reader that we can pass to YAML lib.
             using (var reader = new StringReader(yaml))
