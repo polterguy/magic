@@ -185,5 +185,20 @@ html2lambda:x:@.html
 lambda2html:x:@html2lambda/*");
             Assert.Equal("<html><head><title>Howdy</title></head><body><p class=\"foo\">Howdy <strong>world</strong> - This is cool!</p></body></html>", result.Children.Skip(2).First().Value);
         }
+
+        [Fact]
+        public void Html2LambdaRejectsDeeplyNestedDocument()
+        {
+            var html = string.Concat(Enumerable.Repeat("<div>", 10000));
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate("html2lambda:@\"" + html + "\""));
+        }
+
+        [Fact]
+        public void Html2LambdaAcceptsModeratelyNestedDocument()
+        {
+            var html = string.Concat(Enumerable.Repeat("<div>", 200)) + "x";
+            var result = Common.Evaluate("html2lambda:@\"" + html + "\"");
+            Assert.Equal("x", Expression.Create("**/\\#text").Evaluate(result).First().Value);
+        }
     }
 }

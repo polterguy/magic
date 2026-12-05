@@ -8,6 +8,7 @@ using HtmlAgilityPack;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
+using magic.lambda.html.slots.helpers;
 
 namespace magic.lambda.html.slots
 {
@@ -39,6 +40,7 @@ namespace magic.lambda.html.slots
             input.Value = null;
             var doc = new HtmlDocument ();
             doc.LoadHtml (html);
+            HtmlDepth.Ensure(doc.DocumentNode);
             ParseHtmlDocument(input, doc.DocumentNode);
         }
 

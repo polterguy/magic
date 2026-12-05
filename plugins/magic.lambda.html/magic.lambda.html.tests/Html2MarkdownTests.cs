@@ -292,5 +292,19 @@ namespace magic.lambda.html.tests
         {
             Assert.True(string.IsNullOrWhiteSpace(Convert("<html><body></body></html>").Value as string));
         }
+
+        [Fact]
+        public void DeeplyNestedDocumentThrowsInsteadOfOverflowingTheStack()
+        {
+            var html = string.Concat(Enumerable.Repeat("<div>", 3500));
+            Assert.Throws<HyperlambdaException>(() => Convert(html));
+        }
+
+        [Fact]
+        public void ModeratelyNestedDocumentIsConverted()
+        {
+            var html = string.Concat(Enumerable.Repeat("<div>", 200)) + "Deep text";
+            Assert.Contains("Deep text", Markdown(html));
+        }
     }
 }
