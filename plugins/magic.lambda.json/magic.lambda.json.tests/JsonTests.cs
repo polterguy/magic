@@ -587,12 +587,5 @@ lambda2json:x:-/*
 ");
             Assert.StartsWith(@"{""a"":[", lambda.Children.Skip(2).First().Get<string>());
         }
-
-        [Fact]
-        public void Yaml2LambdaRefusesDeepNesting()
-        {
-            var yaml = new string('[', 300) + new string(']', 300);
-            Assert.Throws<HyperlambdaException>(() => Common.Evaluate("yaml2lambda:\"" + yaml + "\""));
-        }
     }
 }

@@ -40,13 +40,14 @@ namespace magic.lambda.json.slots.yaml
 
             // Getting YAML content.
             var yaml = input.GetEx<string>();
+            YamlGuard.Ensure(yaml);
 
             // Creating a string reader that we can pass to YAML lib.
             using (var reader = new StringReader(yaml))
             {
                 // Serializing to JSON first for simplicity reasons, such that we can reuse JSON logic to create lambda hierarchy.
                 var deserializer = new DeserializerBuilder().Build();
-                var yamlObject = deserializer.Deserialize(new SafeYamlParser(reader));
+                var yamlObject = deserializer.Deserialize(reader);
                 var serializer = new SerializerBuilder().JsonCompatible().Build();
                 string json = serializer.Serialize(yamlObject);
 
