@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { generateSandboxEndpoint } from '../lib/api';
 import { DEFAULT_BASE_SLOTS } from '../lib/baseSlots';
-import { linesToSlots, refusedSlots, ruleIsIncomplete } from '../lib/slots';
+import { linesToSlots, refusedSlots, ruleIsIncomplete, unpinnedPinRequired } from '../lib/slots';
 import { GeneratedInfo, PolicyRule, RoleRule, SandboxPolicy } from '../lib/types';
 
 // SandboxTab's state: the endpoint, its base vocabulary and role rules, and generating it.
@@ -55,6 +55,11 @@ export function useSandboxTab() {
     text => refusedSlots(text).length > 0,
   );
 
+  // A reading slot's path is its security boundary, and the backend refuses it unpinned, so block.
+  const hasUnpinnedPinRequired = [baseSlots, ...ruleList.map(rule => rule.slots)].some(
+    text => unpinnedPinRequired(text).length > 0,
+  );
+
   async function generate() {
     if (!moduleName || !endpointName) {
       showToast('Provide a module name and an endpoint name', true);
@@ -62,6 +67,10 @@ export function useSandboxTab() {
     }
     if (hasRefusedSlot) {
       showToast('A sandbox cannot be granted slots that change the file system', true);
+      return;
+    }
+    if (hasUnpinnedPinRequired) {
+      showToast('File and folder reading slots must be pinned to a path', true);
       return;
     }
     /*
@@ -163,6 +172,7 @@ export function useSandboxTab() {
     updateRule,
     hasIncompleteRule,
     hasRefusedSlot,
+    hasUnpinnedPinRequired,
     generate,
   };
 }

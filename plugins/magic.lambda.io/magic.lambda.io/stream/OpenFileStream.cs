@@ -18,6 +18,7 @@ namespace magic.lambda.io.stream
     /// </summary>
     [Slot(
         Name = "io.stream.open-file",
+        PinRequired = true,
         Description = "Opens a file as a read-only stream so large files can be processed without loading them into memory; close with [io.stream.close]",
         ValueKind = "file-path",
         ValueDescription = "File path to open as a stream",
@@ -56,7 +57,7 @@ namespace magic.lambda.io.stream
         {
             // Opening file and returning to caller.
             var path = _rootResolver.AbsolutePath(input.GetEx<string>());
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, path);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
             input.Value = await _service.OpenFileAsync(path);
         }
     }

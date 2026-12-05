@@ -19,6 +19,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "io.file.load-recursively",
+        PinRequired = true,
         Description = "Loads files recursively from the specified folder",
         ValueKind = "folder-path",
         ValueDescription = "Folder path to load from",
@@ -58,9 +59,9 @@ namespace magic.lambda.io.file
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
             var folder = _rootResolver.AbsolutePath(input.GetEx<string>());
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, folder);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, folder);
             input.Clear();
-            foreach (var idx in (await _service.LoadAllAsync(folder, null)).Where(x => !Utilities.IsConfig(signaler, _rootResolver, x.Filename)))
+            foreach (var idx in (await _service.LoadAllAsync(folder, null)).Where(x => !Utilities.IsRestricted(signaler, _rootResolver, x.Filename)))
             {
                 var idxNode = new Node(".");
                 idxNode.Add(new Node("name", _rootResolver.RelativePath(idx.Filename)));

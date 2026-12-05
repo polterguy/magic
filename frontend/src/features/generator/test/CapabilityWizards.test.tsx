@@ -156,15 +156,24 @@ describe('FilesAccessWizard', () => {
     return { onAdd, onCancel };
   }
 
-  it('grants the read slots for any path', async () => {
+  it('grants the read slots pinned to the typed folder', async () => {
+    const { onAdd } = renderFiles();
+
+    await userEvent.type(screen.getByPlaceholderText('/etc/data/'), '/etc/data');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    const lines: string[] = onAdd.mock.calls[0][0];
+    expect(lines).toContain('io.file.load:/etc/data/*');
+    expect(lines).toContain('io.folder.list:/etc/data/');
+    expect(lines).toContain('io.path.get-folder');
+  });
+
+  it('refuses to grant without a folder, since the backend rejects unpinned reads', async () => {
     const { onAdd } = renderFiles();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    const lines: string[] = onAdd.mock.calls[0][0];
-    expect(lines).toContain('io.file.load');
-    expect(lines).toContain('io.folder.list');
-    expect(lines).toContain('io.path.get-folder');
+    expect(onAdd).not.toHaveBeenCalled();
   });
 
   it('offers no tier and grants no slot that changes the file system', async () => {
@@ -172,6 +181,7 @@ describe('FilesAccessWizard', () => {
 
     expect(screen.queryByLabelText('Write')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Delete')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByPlaceholderText('/etc/data/'), '/etc/data');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     const lines: string[] = onAdd.mock.calls[0][0];
@@ -181,7 +191,7 @@ describe('FilesAccessWizard', () => {
   it('pins file slots to the folder and extension, and folder slots to the folder', async () => {
     const { onAdd } = renderFiles();
 
-    await userEvent.type(screen.getByPlaceholderText(/blank = any path/), '/etc/data');
+    await userEvent.type(screen.getByPlaceholderText('/etc/data/'), '/etc/data');
     await userEvent.type(screen.getByPlaceholderText('any'), '.conf');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 

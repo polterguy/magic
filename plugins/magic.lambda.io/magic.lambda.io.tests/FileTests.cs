@@ -231,20 +231,23 @@ whitelist
         }
 
         [Fact]
-        public void FileExists_WhitelistWithoutPin_AllowsAnyPath()
+        public void FileExists_WhitelistWithoutPin_Throws()
         {
             var existsInvoked = false;
             var fileService = new FileService { ExistsAction = path => existsInvoked = true };
 
-            // An entry with no value permits the slot with any argument, as it always has.
-            Common.Evaluate(@"
+            // An entry with no value would grant the slot for every argument, so it is refused when the
+            // vocabulary is created, before anything can run.
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
 whitelist
    vocabulary
       io.file.exists
    .lambda
       io.file.exists:/anywhere/at/all.txt
-", fileService);
-            Assert.True(existsInvoked);
+", fileService));
+
+            Assert.Equal("[io.file.exists] must be pinned to a value inside a [whitelist]", exception.Message);
+            Assert.False(existsInvoked);
         }
 
         [Fact]
@@ -267,14 +270,17 @@ whitelist
         {
             var fileService = new FileService { ExistsAction = path => false };
 
-            // "*" implies no folder, hence can never match a path, hence is refused.
-            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+            // "*" is nothing but a wildcard, so the entry counts as unpinned and is refused when the
+            // vocabulary is created.
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
 whitelist
    vocabulary
       io.file.exists:*
    .lambda
       io.file.exists:/etc/foo.txt
 ", fileService));
+
+            Assert.Equal("[io.file.exists] must be pinned to a value inside a [whitelist]", exception.Message);
         }
 
         [Fact]

@@ -183,7 +183,15 @@ describe('capability wizards on a rule', () => {
       granted: 'data.connect:crm\ndata.read\n',
     },
     { button: 'HTTP', title: 'Outbound HTTP', granted: 'http.get\n' },
-    { button: 'Files', title: 'File system', granted: 'io.file.load\n' },
+    {
+      button: 'Files',
+      title: 'File system',
+      prepare: async () => {
+        await userEvent.type(screen.getByPlaceholderText('/etc/data/'), '/etc/data');
+      },
+      granted:
+        'io.file.load:/etc/data/*\nio.file.load.binary:/etc/data/*\nio.file.exists:/etc/data/*\nio.file.list:/etc/data/\nio.file.list-recursively:/etc/data/\nio.file.search:/etc/data/\nio.folder.exists:/etc/data/\nio.folder.list:/etc/data/\nio.folder.list-recursively:/etc/data/\nio.path.get-folder\n',
+    },
     { button: 'Email', title: 'Email', granted: 'mail.smtp.send\nmime.create\n' },
     { button: 'Images', title: 'Images', granted: 'image.resize\n' },
     { button: 'Logging', title: 'Logging', granted: 'log.info\nlog.debug\nlog.error\nlog.fatal\n' },

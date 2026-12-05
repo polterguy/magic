@@ -17,6 +17,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "io.file.exists",
+        PinRequired = true,
         Description = "Returns true if a file exists",
         ValueKind = "file-path",
         ValueDescription = "File path to test",
@@ -54,7 +55,7 @@ namespace magic.lambda.io.file
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
             var path = _rootResolver.AbsolutePath(input.GetEx<string>());
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, path);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
             input.Value = await _service.ExistsAsync(path);
         }
     }
