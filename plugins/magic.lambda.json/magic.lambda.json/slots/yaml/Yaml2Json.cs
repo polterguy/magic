@@ -7,6 +7,7 @@ using YamlDotNet.Serialization;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
+using magic.lambda.json.utilities;
 
 namespace magic.lambda.json.slots.yaml
 {
@@ -45,7 +46,7 @@ namespace magic.lambda.json.slots.yaml
             {
                 // Serializing to JSON first for simplicity reasons, such that we can reuse JSON logic to create lambda hierarchy.
                 var deserializer = new DeserializerBuilder().Build();
-                var yamlObject = deserializer.Deserialize(reader);
+                var yamlObject = deserializer.Deserialize(new SafeYamlParser(reader));
                 var serializer = new SerializerBuilder()
                     .JsonCompatible()
                     .WithNewLine("\r\n")

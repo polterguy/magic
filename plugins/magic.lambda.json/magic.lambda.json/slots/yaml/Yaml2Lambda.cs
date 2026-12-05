@@ -46,7 +46,7 @@ namespace magic.lambda.json.slots.yaml
             {
                 // Serializing to JSON first for simplicity reasons, such that we can reuse JSON logic to create lambda hierarchy.
                 var deserializer = new DeserializerBuilder().Build();
-                var yamlObject = deserializer.Deserialize(reader);
+                var yamlObject = deserializer.Deserialize(new SafeYamlParser(reader));
                 var serializer = new SerializerBuilder().JsonCompatible().Build();
                 string json = serializer.Serialize(yamlObject);
 

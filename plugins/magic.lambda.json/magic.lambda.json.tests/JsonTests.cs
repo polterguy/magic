@@ -553,5 +553,46 @@ lambda2yaml:x:-/*
 ");
             Assert.Equal(lambda.Children.First().Get<string>(), lambda.Children.Skip(2).First().Get<string>());
         }
+
+        [Fact]
+        public void Yaml2LambdaRefusesAliases()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.yaml:@""a: &x [1, 2]
+b: *x
+""
+yaml2lambda:x:-
+"));
+        }
+
+        [Fact]
+        public void Yaml2JsonRefusesAliases()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.yaml:@""a: &x [1, 2]
+b: *x
+""
+yaml2json:x:-
+"));
+        }
+
+        [Fact]
+        public void Yaml2LambdaAcceptsUnusedAnchor()
+        {
+            var lambda = Common.Evaluate(@"
+.yaml:@""a: &x [1, 2]
+""
+yaml2lambda:x:-
+lambda2json:x:-/*
+");
+            Assert.StartsWith(@"{""a"":[", lambda.Children.Skip(2).First().Get<string>());
+        }
+
+        [Fact]
+        public void Yaml2LambdaRefusesDeepNesting()
+        {
+            var yaml = new string('[', 300) + new string(']', 300);
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate("yaml2lambda:\"" + yaml + "\""));
+        }
     }
 }
