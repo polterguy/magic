@@ -247,7 +247,7 @@ export default function CommandPalette(
   let previousGroup = '';
 
   return (
-    <div
+    <div // NOSONAR -- a click-to-close backdrop, not an image; the dialog inside it carries the content
       className="palette-backdrop"
       role="presentation"
       onMouseDown={event => {

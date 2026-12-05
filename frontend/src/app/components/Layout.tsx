@@ -229,7 +229,11 @@ export default function Layout({ children }: Readonly<{ children: ReactNode }>) 
         <span className="brand-magic">magic</span>
       </div>
       {/* Dims the page behind the open drawer; tapping it closes the drawer. */}
-      <div className="nav-backdrop" role="presentation" onClick={() => setMobileNav(false)} />
+      <div // NOSONAR -- a click-to-close backdrop, not an image; the drawer beside it carries the content
+        className="nav-backdrop"
+        role="presentation"
+        onClick={() => setMobileNav(false)}
+      />
       <aside className={'sidebar' + (collapsed ? ' collapsed' : '') + (mobileNav ? ' open' : '')}>
         <div className="brand">
           <span className="brand-magic">magic</span>
