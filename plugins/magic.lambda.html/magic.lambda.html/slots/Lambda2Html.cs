@@ -51,10 +51,19 @@ namespace magic.lambda.html.slots
         #region [ -- Private helper methods -- ]
 
         /*
+         * Upper bound on element nesting, guarding against a stack overflow from a maliciously
+         * deep lambda object. A stack overflow cannot be caught, and kills the whole process.
+         */
+        const int MaxDepth = 256;
+
+        /*
          * Creates an element according to specified node, and appends to currently iterated HTML node.
          */
-        static void CreateElement(Node srcNode, HtmlNode html, HtmlDocument doc)
+        static void CreateElement(Node srcNode, HtmlNode html, HtmlDocument doc, int depth = 0)
         {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException("Lambda object is nested too deeply");
+
             var cur = doc.CreateElement(srcNode.Name);
             foreach (var idx in srcNode.Children.Where(x => x.Name.StartsWith('@')))
             {
@@ -65,7 +74,7 @@ namespace magic.lambda.html.slots
                 if (idx.Name == "#text")
                     cur.AppendChild(doc.CreateTextNode(idx.GetEx<string>()));
                 else
-                    CreateElement(idx, cur, doc);
+                    CreateElement(idx, cur, doc, depth + 1);
             }
             html.AppendChild(cur);
         }
