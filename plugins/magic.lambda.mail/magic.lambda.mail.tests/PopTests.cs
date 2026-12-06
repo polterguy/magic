@@ -45,10 +45,11 @@ mail.pop3.fetch
         }
 
         [Fact]
-        public async Task ConnectWithConfig_01()
+        public async Task PartialServerOverride_01_Throws()
         {
-            var connectInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.pop3.fetch
    server
       port:123
@@ -56,81 +57,51 @@ mail.pop3.fetch
       username:xxx
       password:yyy
    .lambda",
-                null,
-                new helpers.MockPop3Client(
-                    (index) =>
-                    {
-                        return null;
-                    },
-                    () => 0,
-                    (host, port, useSsl) =>
-                    {
-                        Assert.Equal("foo2.com", host);
-                        Assert.Equal(123, port);
-                        Assert.True(useSsl);
-                        connectInvoked = true;
-                    }));
-            Assert.True(connectInvoked);
+                    null,
+                    new helpers.MockPop3Client(
+                        (index) => null,
+                        () => 0,
+                        null,
+                        null));
+            });
         }
 
         [Fact]
-        public async Task ConnectWithConfig_02()
+        public async Task PartialServerOverride_02_Throws()
         {
-            var connectInvoked = false;
-            var authenticateInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.pop3.fetch
    server
       username:xxx
       password:yyy
    .lambda",
-                null,
-                new helpers.MockPop3Client(
-                    (index) =>
-                    {
-                        return null;
-                    },
-                    () => 0,
-                    (host, port, useSsl) =>
-                    {
-                        Assert.Equal("foo2.com", host);
-                        Assert.Equal(321, port);
-                        Assert.False(useSsl);
-                        connectInvoked = true;
-                    },
-                    (username, password) =>
-                    {
-                        Assert.Equal("xxx", username);
-                        Assert.Equal("yyy", password);
-                        authenticateInvoked = true;
-                    }));
-            Assert.True(connectInvoked);
-            Assert.True(authenticateInvoked);
+                    null,
+                    new helpers.MockPop3Client(
+                        (index) => null,
+                        () => 0,
+                        null,
+                        null));
+            });
         }
 
         [Fact]
-        public async Task ConcectWithConfig_03()
+        public async Task EmptyServerOverride_Throws()
         {
-            var authenticateInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.pop3.fetch
    server
    .lambda",
-                null,
-                new helpers.MockPop3Client(
-                    (index) =>
-                    {
-                        return null;
-                    },
-                    () => 0,
                     null,
-                    (username, password) =>
-                    {
-                        Assert.Equal("xxx2", username);
-                        Assert.Equal("yyy2", password);
-                        authenticateInvoked = true;
-                    }));
-            Assert.True(authenticateInvoked);
+                    new helpers.MockPop3Client(
+                        (index) => null,
+                        () => 0,
+                        null,
+                        null));
+            });
         }
 
         [Fact]

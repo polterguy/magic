@@ -29,7 +29,7 @@ namespace magic.lambda.mail.signatures
             {
                 Name = "server",
                 Type = Lambda,
-                Description = "Connection settings, where anything left out comes from the configured server",
+                Description = "Connection settings, all of which must be supplied if [server] is given, such that an override can never be merged with the configured server's credentials",
                 Required = false,
                 Mode = SlotChildMode.StructuredArguments,
                 Cardinality = SlotChildCardinality.ZeroOrOne,
@@ -37,11 +37,11 @@ namespace magic.lambda.mail.signatures
                 Projection = SlotChildProjection.StructuredTree,
                 Children =
                 {
-                    Option("host", Text, "Host name of the server", false),
-                    Option("port", "int", "Port of the server", false),
-                    Option("secure", "bool", "Whether to connect securely", false),
-                    Option("username", Text, "User name to authenticate with", false),
-                    Option("password", Text, "Password to authenticate with", false),
+                    Option("host", Text, "Host name of the server", true),
+                    Option("port", "int", "Port of the server", true),
+                    Option("secure", "bool", "Whether to connect securely", true),
+                    Option("username", Text, "User name to authenticate with", true),
+                    Option("password", Text, "Password to authenticate with", true),
                 },
             };
         }
