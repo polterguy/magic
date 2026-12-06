@@ -6,6 +6,8 @@ using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Encodings;
+using Org.BouncyCastle.Crypto.Digests;
+using magic.node.extensions;
 using Util = magic.lambda.crypto.lib.utilities;
 
 namespace magic.lambda.crypto.lib.rsa
@@ -29,13 +31,25 @@ namespace magic.lambda.crypto.lib.rsa
         /// <inheritdoc />
         protected override byte[] DecryptImplementation(byte[] message)
         {
-            // Creating our encryption engine, and decorating according to caller's specifications.
-            var encryptEngine = new Pkcs1Encoding(new RsaEngine());
+            // Creating our decryption engine. The padding is OAEP rather than the legacy PKCS#1 v1.5
+            // scheme, whose padding checks make decryption vulnerable to the Bleichenbacher/Manger
+            // chosen-ciphertext oracle class.
+            var encryptEngine = new OaepEncoding(new RsaEngine(), new Sha256Digest());
             encryptEngine.Init(false, _privateRsaKey);
 
             // Decrypting message, and returning results to according to caller's specifications.
-            var result = encryptEngine.ProcessBlock(message, 0, message.Length);
-            return result;
+            try
+            {
+                var result = encryptEngine.ProcessBlock(message, 0, message.Length);
+                return result;
+            }
+            catch (InvalidCipherTextException)
+            {
+                // Translating the padding failure into a clean exception, since it is the expected
+                // outcome for malformed or legacy-format ciphertexts, and the caller must see it as
+                // an ordinary HyperlambdaException rather than an ungraceful crypto error.
+                throw new HyperlambdaException("Unable to decrypt message using the supplied private key");
+            }
         }
     }
 }

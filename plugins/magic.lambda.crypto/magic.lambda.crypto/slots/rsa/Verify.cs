@@ -37,7 +37,8 @@ namespace magic.lambda.crypto.slots.rsa
             var rawSignature = input.Children.FirstOrDefault(x => x.Name == "signature")?.GetEx<object>();
             var signature = rawSignature is string strSign ?
                 Convert.FromBase64String(strSign) :
-                rawSignature as byte[];
+                rawSignature as byte[] ??
+                throw new HyperlambdaException("[signature] must be a base64 encoded string or raw byte[] signature");
 
             // Retrieving common arguments.
             var arguments = Utilities.GetArguments(input, false, "public-key");
