@@ -38,6 +38,31 @@ crypto.password.verify:WRONG"));
         }
 
         [Fact]
+        public void AesPasswordWrongType_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+crypto.aes.encrypt:some-content
+   password:int:42"));
+        }
+
+        [Fact]
+        public void RsaKeyWrongType_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+crypto.rsa.encrypt:some-content
+   public-key:int:42"));
+        }
+
+        [Fact]
+        public void RsaSignatureWrongType_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+crypto.rsa.verify:some-content
+   signature:int:42
+   public-key:bogus"));
+        }
+
+        [Fact]
         public void HashDefaultAlgo()
         {
             var lambda = Common.Evaluate(@"crypto.hash:some-input-string");

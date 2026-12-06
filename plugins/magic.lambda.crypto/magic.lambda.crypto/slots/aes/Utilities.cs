@@ -29,7 +29,8 @@ namespace magic.lambda.crypto.slots.aes
                 throw new HyperlambdaException("No [password] provided to [crypto.aes.xxx]");
             var password = rawPassword is string strPwd ?
                 Util.Utilities.Generate256BitKey(strPwd) :
-                rawPassword as byte[];
+                rawPassword as byte[] ??
+                throw new HyperlambdaException("[password] must be a string or raw byte[] key");
 
             var raw = input.Children.FirstOrDefault(x => x.Name == "raw")?.GetEx<bool>() ?? false;
 
