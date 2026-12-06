@@ -6,6 +6,7 @@ using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Encodings;
+using Org.BouncyCastle.Crypto.Digests;
 using Util = magic.lambda.crypto.lib.utilities;
 
 namespace magic.lambda.crypto.lib.rsa
@@ -31,8 +32,10 @@ namespace magic.lambda.crypto.lib.rsa
         /// <inheritdoc />
         protected override byte[] EncryptImplementation(byte[] message)
         {
-            // Creating our encryption engine, and decorating according to caller's specifications.
-            var encryptionEngine = new Pkcs1Encoding(new RsaEngine());
+            // Creating our encryption engine. The padding is OAEP rather than the legacy PKCS#1 v1.5
+            // scheme, whose padding checks make decryption vulnerable to the Bleichenbacher/Manger
+            // chosen-ciphertext oracle class.
+            var encryptionEngine = new OaepEncoding(new RsaEngine(), new Sha256Digest());
             encryptionEngine.Init(true, _publicRsaKey);
 
             // Encrypting message, and returning results to according to caller's specifications.
