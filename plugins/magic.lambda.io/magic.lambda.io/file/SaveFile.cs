@@ -18,6 +18,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "save-file",
+        Whitelistable = false,
         Description = "Saves a text file to the server",
         ValueKind = "file-path",
         ValueDescription = "File path to save",

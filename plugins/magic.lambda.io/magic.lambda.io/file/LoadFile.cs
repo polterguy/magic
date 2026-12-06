@@ -17,6 +17,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "load-file",
+        PinRequired = true,
         Description = "Loads a text file from the server",
         ValueKind = "file-path",
         ValueDescription = "File path to load",
@@ -29,6 +30,7 @@ namespace magic.lambda.io.file
         SignatureType = typeof(global::magic.signals.contracts.NoChildrenSignature))]
     [Slot(
         Name = "io.file.load",
+        PinRequired = true,
         Description = "Loads a text file from the server",
         ValueKind = "file-path",
         ValueDescription = "File path to load",
@@ -41,6 +43,7 @@ namespace magic.lambda.io.file
         SignatureType = typeof(global::magic.signals.contracts.NoChildrenSignature))]
     [Slot(
         Name = "io.file.load.binary",
+        PinRequired = true,
         Description = "Loads a binary file from the server",
         ValueKind = "binary-file",
         ValueDescription = "File path to load",
@@ -79,7 +82,7 @@ namespace magic.lambda.io.file
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
             var path = _rootResolver.AbsolutePath(input.GetEx<string>());
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, path);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
             if (input.Name == "io.file.load.binary")
                 input.Value = await _service.LoadBinaryAsync(path);
             else

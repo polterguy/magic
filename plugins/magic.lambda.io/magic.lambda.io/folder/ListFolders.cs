@@ -18,6 +18,7 @@ namespace magic.lambda.io.folder
     /// </summary>
     [Slot(
         Name = "io.folder.list",
+        PinRequired = true,
         Description = "Lists folders in the specified folder",
         ValueKind = "folder-path",
         ValueDescription = "Folder path to list subfolders from",
@@ -31,6 +32,7 @@ namespace magic.lambda.io.folder
         SignatureType = typeof(global::magic.lambda.io.signatures.ListDirectorySignature))]
     [Slot(
         Name = "io.folder.list-recursively",
+        PinRequired = true,
         Description = "Lists folders recursively in the specified folder",
         ValueKind = "folder-path",
         ValueDescription = "Folder path to list subfolders from",
@@ -73,9 +75,9 @@ namespace magic.lambda.io.folder
 
             // Retrieving folders.
             var folder = _rootResolver.AbsolutePath(args.Folder);
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, folder);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, folder);
             var folders = (input.Name == "io.folder.list" ? _service.List(folder) : _service.ListAll(folder))
-                .Where(x => !Utilities.IsConfig(signaler, _rootResolver, x));
+                .Where(x => !Utilities.IsRestricted(signaler, _rootResolver, x));
 
             // Returning folders as lambda to caller.
             foreach (var idx in folders)
