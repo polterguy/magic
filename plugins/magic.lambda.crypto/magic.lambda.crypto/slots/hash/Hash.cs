@@ -205,7 +205,9 @@ namespace magic.lambda.crypto.slots.hash
                 await signaler.SignalAsync("io.stream.open-file", file);
                 using (var stream = (Stream)file.Value)
                 {
-                    bytes = await algo.ComputeHashAsync(stream);
+                    // Passing the execution token so a long file hash observes the deadline,
+                    // exactly like the DB adapters pass it to their async readers.
+                    bytes = await algo.ComputeHashAsync(stream, signaler.GetCancellationToken());
                 }
             }
             else
