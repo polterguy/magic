@@ -80,7 +80,7 @@ namespace magic.lambda.io.file
                 // Loading file and converting its content to Hyperlambda.
                 var filename = input.GetEx<string>();
                 var path = _rootResolver.AbsolutePath(filename);
-                Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, path);
+                Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
                 var hyperlambda = await _service.LoadAsync(path);
 
                 // Creating and parametrising our lambda object from argument + file's Hyperlambda content.

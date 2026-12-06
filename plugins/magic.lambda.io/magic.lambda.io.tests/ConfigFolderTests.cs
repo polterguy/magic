@@ -12,8 +12,9 @@ using magic.lambda.io.tests.helpers;
 namespace magic.lambda.io.tests
 {
     /*
-     * The configuration folder carries the server's secrets, so code inside a [whitelist] can never read it, however
-     * its vocabulary is pinned or not, while the code that runs without a whitelist, which is trusted, still can.
+     * The configuration and data folders carry the server's secrets, so code inside a [whitelist] can never read
+     * either, however its vocabulary is pinned or not, while the code that runs without a whitelist, which is
+     * trusted, still can.
      */
     public class ConfigFolderTests
     {
@@ -22,11 +23,12 @@ namespace magic.lambda.io.tests
         static string Call(string slot, string path) =>
             slot == "io.file.search" ? $"{slot}:{path}\n         pattern:foo" : $"{slot}:{path}";
 
-        // An unpinned vocabulary entry, which grants the slot for every path.
+        // A vocabulary entry pinned to the invoked path itself, so the dispatch passes the pin check and
+        // the slot's own restricted-folder refusal is what the test observes.
         static string Whitelisted(string slot, string path) => $@"
 whitelist
    vocabulary
-      {slot}
+      {slot}:{path}
    .lambda
       {Call(slot, path)}";
 
@@ -80,7 +82,7 @@ whitelist
             var exception = Assert.Throws<HyperlambdaException>(
                 () => Common.Evaluate(Whitelisted(slot, path), file, folder, stream));
 
-            Assert.Equal($"Slot [{slot}] is not allowed to read the configuration folder in current scope", exception.Message);
+            Assert.Equal($"Slot [{slot}] is not allowed to read restricted folders in current scope", exception.Message);
             Assert.False(reached);
         }
 
@@ -123,7 +125,7 @@ whitelist
             var lambda = Common.Evaluate($@"
 whitelist
    vocabulary
-      io.file.load
+      io.file.load:{path}
       return-value
    .lambda
       io.file.load:{path}
@@ -141,7 +143,7 @@ whitelist
             var lambda = Common.Evaluate(@"
 whitelist
    vocabulary
-      io.file.list-recursively
+      io.file.list-recursively:/
       return-nodes
    .lambda
       io.file.list-recursively:/
@@ -159,7 +161,7 @@ whitelist
             var lambda = Common.Evaluate(@"
 whitelist
    vocabulary
-      io.folder.list
+      io.folder.list:/
       return-nodes
    .lambda
       io.folder.list:/
@@ -178,7 +180,7 @@ whitelist
             var lambda = Common.Evaluate(@"
 whitelist
    vocabulary
-      io.file.load-recursively
+      io.file.load-recursively:/
       return-nodes
    .lambda
       io.file.load-recursively:/
@@ -186,6 +188,82 @@ whitelist
 
             var entry = lambda.Children.First().Children.Single();
             Assert.Equal("/etc/a.txt", entry.Children.First(x => x.Name == "name").Value);
+        }
+
+        [Theory]
+        [InlineData("io.file.load", "/data/appsettings.json")]
+        [InlineData("io.file.load.binary", "/data/appsettings.json")]
+        [InlineData("io.file.exists", "/data/appsettings.json")]
+        [InlineData("io.file.mixin", "/data/index.html")]
+        [InlineData("io.file.execute", "/data/appsettings.hl")]
+        [InlineData("execute-file", "/data/appsettings.hl")]
+        [InlineData("io.stream.open-file", "/data/appsettings.json")]
+        [InlineData("io.file.list", "/data/")]
+        [InlineData("io.file.list-recursively", "/data/")]
+        [InlineData("io.file.load-recursively", "/data/")]
+        [InlineData("io.file.search", "/data/")]
+        [InlineData("io.folder.exists", "/data/")]
+        [InlineData("io.folder.exists", "/data")]
+        [InlineData("io.folder.list", "/data/")]
+        [InlineData("io.folder.list-recursively", "/data/")]
+        public void ReadingSlotRefusesDataFolderInsideWhitelist(string slot, string path)
+        {
+            var reached = false;
+            var (file, folder, stream) = Services(() => reached = true);
+
+            var exception = Assert.Throws<HyperlambdaException>(
+                () => Common.Evaluate(Whitelisted(slot, path), file, folder, stream));
+
+            Assert.Equal($"Slot [{slot}] is not allowed to read restricted folders in current scope", exception.Message);
+            Assert.False(reached);
+        }
+
+        [Theory]
+        [InlineData("/data/appsettings.json")]
+        [InlineData("/data/sub/folder/secret.txt")]
+        [InlineData("/Data/appsettings.json")]
+        [InlineData("/DATA/appsettings.json")]
+        [InlineData("/./data/appsettings.json")]
+        [InlineData("//data/appsettings.json")]
+        public void DataFolderIsRefusedHoweverThePathIsSpelled(string path)
+        {
+            var reached = false;
+            var (file, folder, stream) = Services(() => reached = true);
+
+            Assert.Throws<HyperlambdaException>(
+                () => Common.Evaluate(Whitelisted("io.file.load", path), file, folder, stream));
+
+            Assert.False(reached);
+        }
+
+        [Fact]
+        public void DataFolderIsStillReadableWithoutWhitelist()
+        {
+            var (file, folder, stream) = Services(() => { });
+
+            var lambda = Common.Evaluate("io.file.load:/data/appsettings.json", file, folder, stream);
+
+            Assert.Equal("secret", lambda.Children.First().Value);
+        }
+
+        [Theory]
+        [InlineData("/datastore/appsettings.json")]
+        [InlineData("/data-old/appsettings.json")]
+        [InlineData("/etc/data/appsettings.json")]
+        public void FolderMerelyStartingLikeDataIsNotRefused(string path)
+        {
+            var (file, folder, stream) = Services(() => { });
+
+            var lambda = Common.Evaluate($@"
+whitelist
+   vocabulary
+      io.file.load:{path}
+      return-value
+   .lambda
+      io.file.load:{path}
+      return-value:x:@io.file.load", file, folder, stream);
+
+            Assert.Equal("secret", lambda.Children.First().Value);
         }
     }
 }
