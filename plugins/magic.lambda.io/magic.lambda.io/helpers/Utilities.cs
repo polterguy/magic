@@ -34,33 +34,43 @@ namespace magic.lambda.io.helpers
         }
 
         /*
-         * Whether a path is the configuration folder or inside it, which only ever matters inside a [whitelist].
-         *
-         * The configuration folder carries the server's secrets, such as the key tickets are signed with, and a
-         * vocabulary that grants a reading slot without a pin grants every file. Hence code inside a [whitelist] can
-         * never read it, while the code that runs without one, which is trusted, still can.
+         * The folders a [whitelist] can never read, since both carry secrets: the configuration
+         * folder holds the server's secrets, such as the key tickets are signed with, and the
+         * data folder holds the raw database files, including the user database with its
+         * credential hashes. Code inside a [whitelist] can never read either, however its
+         * vocabulary is pinned, while the code that runs without one, which is trusted, still can.
+         */
+        static readonly string[] RestrictedFolders = { "config", "data" };
+
+        /*
+         * Whether a path is a restricted folder or inside one, which only ever matters inside a [whitelist].
          *
          * Notice, the path is resolved first, since '/./config/x' and '/Config/x' name the same file as '/config/x'.
          */
-        internal static bool IsConfig(ISignaler signaler, IRootResolver rootResolver, string path)
+        internal static bool IsRestricted(ISignaler signaler, IRootResolver rootResolver, string path)
         {
             // No signaler means no scope, which is how a slot is invoked directly by a test.
             if (signaler?.Peek<List<Node>>("whitelist") == null)
                 return false;
 
-            var config = Path.GetFullPath(rootResolver.DynamicFiles + "config");
             var resolved = Path.GetFullPath(path);
-            return resolved.Equals(config, StringComparison.OrdinalIgnoreCase) ||
-                resolved.StartsWith(config + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            foreach (var idx in RestrictedFolders)
+            {
+                var folder = Path.GetFullPath(rootResolver.DynamicFiles + idx);
+                if (resolved.Equals(folder, StringComparison.OrdinalIgnoreCase) ||
+                    resolved.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
 
         /*
-         * Throws if a [whitelist] is in scope and the path is the configuration folder or inside it.
+         * Throws if a [whitelist] is in scope and the path is a restricted folder or inside one.
          */
-        internal static void EnsureNotConfig(ISignaler signaler, IRootResolver rootResolver, string slot, string path)
+        internal static void EnsureNotRestricted(ISignaler signaler, IRootResolver rootResolver, string slot, string path)
         {
-            if (IsConfig(signaler, rootResolver, path))
-                throw new HyperlambdaException($"Slot [{slot}] is not allowed to read the configuration folder in current scope");
+            if (IsRestricted(signaler, rootResolver, path))
+                throw new HyperlambdaException($"Slot [{slot}] is not allowed to read restricted folders in current scope");
         }
 
         /*

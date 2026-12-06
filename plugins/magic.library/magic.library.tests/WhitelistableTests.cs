@@ -94,6 +94,7 @@ namespace magic.library.tests
             "puppeteer.url",
             "puppeteer.wait-for-selector",
             "puppeteer.wait-for-url",
+            "save-file",
             "slots.create",
             "slots.delete",
             "sqlite.execute",
@@ -119,7 +120,8 @@ namespace magic.library.tests
 
         /*
          * The slots a [whitelist] can only name with a pin, since their argument is their security boundary and an
-         * entry without a value grants them for every argument.
+         * entry without a value grants them for every argument. The file and folder reading slots are on it since
+         * the path they read is their security boundary, and the [http] verbs since a URL pin is theirs.
          */
         static readonly string[] MustBePinned =
         [
@@ -128,6 +130,18 @@ namespace magic.library.tests
             "http.patch",
             "http.post",
             "http.put",
+            "io.file.exists",
+            "io.file.list",
+            "io.file.list-recursively",
+            "io.file.load",
+            "io.file.load-recursively",
+            "io.file.load.binary",
+            "io.file.search",
+            "io.folder.exists",
+            "io.folder.list",
+            "io.folder.list-recursively",
+            "io.stream.open-file",
+            "load-file",
         ];
 
         static string[] Declaring(Func<SlotAttribute, bool> declares)

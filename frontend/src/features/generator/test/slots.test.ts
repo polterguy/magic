@@ -12,12 +12,14 @@ import {
   FILE_SLOTS,
   fileSystemPin,
   FOLDER_KIND_SLOTS,
+  httpPin,
   linesToSlots,
   lintSlotLines,
   mergeSlots,
   refusedSlots,
   ruleIsIncomplete,
   UNPINNED_RISK_SLOTS,
+  unpinnedPinRequired,
 } from '../lib/slots';
 import { RoleRule } from '../lib/types';
 
@@ -130,6 +132,58 @@ describe('fileSystemPin', () => {
       const pinned = fileSystemPin(slot, '/x', '');
       expect(pinned).toBe(slot + (FOLDER_KIND_SLOTS.has(slot) ? ':/x/' : ':/x/*'));
     }
+  });
+});
+
+describe('unpinnedPinRequired', () => {
+  it('returns reading slots granted without a pin', () => {
+    expect(unpinnedPinRequired('io.file.load\nmath.add\nload-file\nio.file.search')).toEqual([
+      'io.file.load',
+      'load-file',
+      'io.file.search',
+    ]);
+  });
+
+  it('treats an empty or blank pin as unpinned', () => {
+    expect(unpinnedPinRequired('io.file.load:')).toEqual(['io.file.load']);
+    expect(unpinnedPinRequired('io.file.load:   ')).toEqual(['io.file.load']);
+  });
+
+  it('returns http verbs granted without a pin', () => {
+    expect(unpinnedPinRequired('http.get\nhttp.post:*\nmath.add\nio.file.load:/etc/*')).toEqual([
+      'http.get',
+      'http.post',
+    ]);
+  });
+
+  it('accepts pinned reading slots, pinned http verbs, and other slots', () => {
+    expect(
+      unpinnedPinRequired(
+        'io.file.load:/etc/*.conf\nio.file.list:/etc/\nhttp.get:https://api.example.com/*\nmath.add',
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('httpPin', () => {
+  it('turns an address without a scheme into an https pin for anything below it', () => {
+    expect(httpPin('api.example.com')).toBe('https://api.example.com/*');
+    expect(httpPin('api.example.com/v1')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('normalizes trailing slashes and stars', () => {
+    expect(httpPin('https://api.example.com/')).toBe('https://api.example.com/*');
+    expect(httpPin('https://api.example.com/*')).toBe('https://api.example.com/*');
+    expect(httpPin('https://api.example.com/v1/')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('keeps an advanced pin carrying wildcards as authored', () => {
+    expect(httpPin('https://api.example.com/*.json')).toBe('https://api.example.com/*.json');
+    expect(httpPin('https://api.example.com/v1/*')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('trims the address', () => {
+    expect(httpPin('  api.example.com  ')).toBe('https://api.example.com/*');
   });
 });
 

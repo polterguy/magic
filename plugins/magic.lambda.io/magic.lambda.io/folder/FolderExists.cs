@@ -17,6 +17,7 @@ namespace magic.lambda.io.folder
     /// </summary>
     [Slot(
         Name = "io.folder.exists",
+        PinRequired = true,
         Description = "Returns true if a folder exists",
         ValueKind = "folder-path",
         ValueDescription = "Folder path to test",
@@ -55,7 +56,7 @@ namespace magic.lambda.io.folder
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
             var path = _rootResolver.AbsolutePath(input.GetEx<string>());
-            Utilities.EnsureNotConfig(signaler, _rootResolver, input.Name, path);
+            Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
             input.Value = await _service.ExistsAsync(path);
         }
     }
