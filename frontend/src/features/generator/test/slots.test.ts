@@ -12,6 +12,7 @@ import {
   FILE_SLOTS,
   fileSystemPin,
   FOLDER_KIND_SLOTS,
+  httpPin,
   linesToSlots,
   lintSlotLines,
   mergeSlots,
@@ -148,10 +149,41 @@ describe('unpinnedPinRequired', () => {
     expect(unpinnedPinRequired('io.file.load:   ')).toEqual(['io.file.load']);
   });
 
-  it('accepts pinned reading slots and other slots', () => {
+  it('returns http verbs granted without a pin', () => {
+    expect(unpinnedPinRequired('http.get\nhttp.post:*\nmath.add\nio.file.load:/etc/*')).toEqual([
+      'http.get',
+      'http.post',
+    ]);
+  });
+
+  it('accepts pinned reading slots, pinned http verbs, and other slots', () => {
     expect(
-      unpinnedPinRequired('io.file.load:/etc/*.conf\nio.file.list:/etc/\nmath.add\nhttp.get'),
+      unpinnedPinRequired(
+        'io.file.load:/etc/*.conf\nio.file.list:/etc/\nhttp.get:https://api.example.com/*\nmath.add',
+      ),
     ).toEqual([]);
+  });
+});
+
+describe('httpPin', () => {
+  it('turns an address without a scheme into an https pin for anything below it', () => {
+    expect(httpPin('api.example.com')).toBe('https://api.example.com/*');
+    expect(httpPin('api.example.com/v1')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('normalizes trailing slashes and stars', () => {
+    expect(httpPin('https://api.example.com/')).toBe('https://api.example.com/*');
+    expect(httpPin('https://api.example.com/*')).toBe('https://api.example.com/*');
+    expect(httpPin('https://api.example.com/v1/')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('keeps an advanced pin carrying wildcards as authored', () => {
+    expect(httpPin('https://api.example.com/*.json')).toBe('https://api.example.com/*.json');
+    expect(httpPin('https://api.example.com/v1/*')).toBe('https://api.example.com/v1/*');
+  });
+
+  it('trims the address', () => {
+    expect(httpPin('  api.example.com  ')).toBe('https://api.example.com/*');
   });
 });
 

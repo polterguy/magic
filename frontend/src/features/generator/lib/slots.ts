@@ -155,8 +155,36 @@ export const PIN_REQUIRED_FILE_SLOTS = new Set([
 ]);
 
 /*
- * Returns the reading slots a vocabulary grants without a pin, which the backend refuses
- * when the generated endpoint evaluates its [whitelist].
+ * The outbound HTTP verbs are pin-required on the backend as well: a [whitelist] refuses to
+ * grant one without a URL pin, and the pin is their whole security boundary.
+ */
+export const HTTP_SLOTS = new Set([
+  'http.get',
+  'http.post',
+  'http.put',
+  'http.patch',
+  'http.delete',
+]);
+
+/*
+ * Builds a URL pin from what the wizard's user typed: an address without a scheme becomes
+ * https, and one without wildcards gets a trailing '/*' so the pin matches anything at or
+ * below it. Scheme, host and port stay exact either way.
+ */
+export function httpPin(url: string): string {
+  const trimmed = url.trim();
+  const withScheme = trimmed.includes('://') ? trimmed : 'https://' + trimmed;
+  let withoutTrailingSlash = withScheme;
+  while (withoutTrailingSlash.endsWith('/')) {
+    withoutTrailingSlash = withoutTrailingSlash.slice(0, -1);
+  }
+  return withoutTrailingSlash.includes('*') ? withoutTrailingSlash : withoutTrailingSlash + '/*';
+}
+
+/*
+ * Returns the pin-required slots a vocabulary grants without a pin, which the backend
+ * refuses when the generated endpoint evaluates its [whitelist]: file and folder reading
+ * slots need a path, the http verbs a URL.
  */
 export function unpinnedPinRequired(lines: string): string[] {
   const names: string[] = [];
@@ -170,7 +198,7 @@ export function unpinnedPinRequired(lines: string): string[] {
             .slice(colon + 1)
             .replaceAll('*', '')
             .trim();
-    if (PIN_REQUIRED_FILE_SLOTS.has(name) && !pin) {
+    if ((PIN_REQUIRED_FILE_SLOTS.has(name) || HTTP_SLOTS.has(name)) && !pin) {
       names.push(name);
     }
   }

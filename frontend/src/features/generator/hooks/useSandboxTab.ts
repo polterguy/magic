@@ -55,7 +55,7 @@ export function useSandboxTab() {
     text => refusedSlots(text).length > 0,
   );
 
-  // A reading slot's path is its security boundary, and the backend refuses it unpinned, so block.
+  // A pin-required slot's pin is its security boundary, and the backend refuses it unpinned, so block.
   const hasUnpinnedPinRequired = [baseSlots, ...ruleList.map(rule => rule.slots)].some(
     text => unpinnedPinRequired(text).length > 0,
   );
@@ -70,7 +70,7 @@ export function useSandboxTab() {
       return;
     }
     if (hasUnpinnedPinRequired) {
-      showToast('File and folder reading slots must be pinned to a path', true);
+      showToast('Slots that require a pin must be pinned to a path or a URL', true);
       return;
     }
     /*

@@ -1,9 +1,13 @@
 import { showToast } from '@shared/lib/toast';
 import { useState } from 'react';
 
+import { httpPin } from '../../lib/slots';
+
 /*
- * Wizard granting outbound HTTP. Verb-level only - the whitelist cannot pin a URL, so a
- * granted verb reaches any address; the note says so.
+ * Wizard granting outbound HTTP. Every http verb is pin-required on the backend - a
+ * [whitelist] refuses to grant one without a URL pin - so a URL is required, and pins
+ * every granted verb to that address: scheme, host and port must match exactly, while
+ * the path matches anything at or below it.
  */
 export default function HttpAccessWizard(
   props: Readonly<{ onAdd: (lines: string[]) => void; onCancel: () => void }>,
@@ -15,15 +19,20 @@ export default function HttpAccessWizard(
     patch: false,
     delete: false,
   });
+  const [url, setUrl] = useState('');
 
   function toggle(verb: string, on: boolean) {
     setVerbs({ ...verbs, [verb]: on });
   }
 
   function add() {
+    if (!url.trim()) {
+      showToast('A URL is required — the backend refuses unpinned HTTP verbs', true);
+      return;
+    }
     const lines = Object.keys(verbs)
       .filter(verb => verbs[verb])
-      .map(verb => 'http.' + verb);
+      .map(verb => 'http.' + verb + ':' + httpPin(url));
     if (lines.length === 0) {
       showToast('Tick at least one verb', true);
       return;
@@ -53,8 +62,26 @@ export default function HttpAccessWizard(
           Close
         </button>
       </div>
+      <div className="toolbar">
+        <label
+          style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1 }}
+          title="Scheme, host and port must match exactly; the path matches anything at or below this address"
+        >
+          URL{' '}
+          <input
+            type="text"
+            placeholder="https://api.example.com/"
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+            style={{ flex: 1 }}
+          />
+        </label>
+      </div>
       <span className="muted" style={{ fontSize: 12 }}>
-        A granted verb can call any URL.
+        A granted verb is pinned to this address: scheme, host and port must match exactly, and the
+        path matches anything at or below it. {'{placeholder}'} segments mark variable parts of the
+        path. Edit the list below for a different pin per verb, since the backend refuses an HTTP
+        verb without one.
       </span>
     </div>
   );

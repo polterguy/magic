@@ -13,6 +13,7 @@ import { renderPage } from '../../../test/renderPage';
 import DbAccessWizard from '../components/wizards/DbAccessWizard';
 import DynamicSlotsWizard from '../components/wizards/DynamicSlotsWizard';
 import FilesAccessWizard from '../components/wizards/FilesAccessWizard';
+import HttpAccessWizard from '../components/wizards/HttpAccessWizard';
 import * as generatorApi from '../lib/api';
 import { FILE_CHANGING_SLOTS } from '../lib/slots';
 
@@ -203,6 +204,52 @@ describe('FilesAccessWizard', () => {
 
   it('closes without adding', async () => {
     const { onAdd, onCancel } = renderFiles();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onCancel).toHaveBeenCalled();
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+});
+
+describe('HttpAccessWizard', () => {
+  function renderHttp() {
+    const onAdd = vi.fn();
+    const onCancel = vi.fn();
+    renderPage(<HttpAccessWizard onAdd={onAdd} onCancel={onCancel} />);
+    return { onAdd, onCancel };
+  }
+
+  it('grants each ticked verb pinned to the typed address', async () => {
+    const { onAdd } = renderHttp();
+
+    await userEvent.type(
+      screen.getByPlaceholderText('https://api.example.com/'),
+      'api.example.com',
+    );
+    await userEvent.click(screen.getByLabelText('POST'));
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(onAdd).toHaveBeenCalledWith([
+      'http.get:https://api.example.com/*',
+      'http.post:https://api.example.com/*',
+    ]);
+  });
+
+  it('refuses to grant without a URL, since the backend rejects unpinned http verbs', async () => {
+    const { onAdd } = renderHttp();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(toasts.at(-1)).toMatchObject({
+      text: 'A URL is required — the backend refuses unpinned HTTP verbs',
+      isError: true,
+    });
+  });
+
+  it('closes without adding', async () => {
+    const { onAdd, onCancel } = renderHttp();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 

@@ -182,7 +182,17 @@ describe('capability wizards on a rule', () => {
       },
       granted: 'data.connect:crm\ndata.read\n',
     },
-    { button: 'HTTP', title: 'Outbound HTTP', granted: 'http.get\n' },
+    {
+      button: 'HTTP',
+      title: 'Outbound HTTP',
+      prepare: async () => {
+        await userEvent.type(
+          screen.getByPlaceholderText('https://api.example.com/'),
+          'api.example.com',
+        );
+      },
+      granted: 'http.get:https://api.example.com/*\n',
+    },
     {
       button: 'Files',
       title: 'File system',
@@ -269,12 +279,18 @@ describe('capability wizards on a rule', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'HTTP' }));
     await userEvent.click(screen.getByLabelText('POST'));
+    await userEvent.type(
+      screen.getByPlaceholderText('https://api.example.com/'),
+      'api.example.com',
+    );
     await userEvent.click(
       within(screen.getByText('Outbound HTTP').closest('.card')!).getByRole('button', {
         name: 'Add',
       }),
     );
 
-    expect(editorValue()).toBe('http.get\nhttp.post\n');
+    expect(editorValue()).toBe(
+      'http.get\nhttp.get:https://api.example.com/*\nhttp.post:https://api.example.com/*\n',
+    );
   });
 });
