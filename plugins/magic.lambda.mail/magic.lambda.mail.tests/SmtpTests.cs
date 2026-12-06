@@ -66,10 +66,11 @@ mail.smtp.send
         }
 
         [Fact]
-        public async Task ConnectWithConfig_01()
+        public async Task PartialServerOverride_01_Throws()
         {
-            var connectInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.smtp.send
    server
       port:123
@@ -84,24 +85,19 @@ mail.smtp.send
       subject:Subject line
       entity:text/plain
          content:Body content",
-                new helpers.MockSmtpClient(
-                    (msg) => { },
-                    (host, port, useSsl) =>
-                    {
-                        Assert.Equal("foo2.com", host);
-                        Assert.Equal(123, port);
-                        Assert.True(useSsl);
-                        connectInvoked = true;
-                    }));
-            Assert.True(connectInvoked);
+                    new helpers.MockSmtpClient(
+                        (msg) => { },
+                        null,
+                        null));
+            });
         }
 
         [Fact]
-        public async Task ConnectWithConfig_02()
+        public async Task PartialServerOverride_02_Throws()
         {
-            var connectInvoked = false;
-            var authenticateInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.smtp.send
    server
       username:xxx
@@ -114,30 +110,19 @@ mail.smtp.send
       subject:Subject line
       entity:text/plain
          content:Body content",
-                new helpers.MockSmtpClient(
-                    (msg) => { },
-                    (host, port, useSsl) =>
-                    {
-                        Assert.Equal("foo2.com", host);
-                        Assert.Equal(321, port);
-                        Assert.False(useSsl);
-                        connectInvoked = true;
-                    },
-                    (username, password) =>
-                    {
-                        Assert.Equal("xxx", username);
-                        Assert.Equal("yyy", password);
-                        authenticateInvoked = true;
-                    }));
-            Assert.True(connectInvoked);
-            Assert.True(authenticateInvoked);
+                    new helpers.MockSmtpClient(
+                        (msg) => { },
+                        null,
+                        null));
+            });
         }
 
         [Fact]
-        public async Task ConcectWithConfig_03()
+        public async Task EmptyServerOverride_Throws()
         {
-            var authenticateInvoked = false;
-            var lambda = await Common.EvaluateAsync(@"
+            await Assert.ThrowsAsync<HyperlambdaException>(async () =>
+            {
+                await Common.EvaluateAsync(@"
 mail.smtp.send
    server
    message
@@ -148,16 +133,11 @@ mail.smtp.send
       subject:Subject line
       entity:text/plain
          content:Body content",
-                new helpers.MockSmtpClient(
-                    (msg) => { },
-                    null,
-                    (username, password) =>
-                    {
-                        Assert.Equal("xxx2", username);
-                        Assert.Equal("yyy2", password);
-                        authenticateInvoked = true;
-                    }));
-            Assert.True(authenticateInvoked);
+                    new helpers.MockSmtpClient(
+                        (msg) => { },
+                        null,
+                        null));
+            });
         }
 
         [Fact]

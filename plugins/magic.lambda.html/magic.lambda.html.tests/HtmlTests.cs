@@ -4,6 +4,7 @@
 
 using System.Linq;
 using Xunit;
+using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
 
@@ -199,6 +200,47 @@ lambda2html:x:@html2lambda/*");
             var html = string.Concat(Enumerable.Repeat("<div>", 200)) + "x";
             var result = Common.Evaluate("html2lambda:@\"" + html + "\"");
             Assert.Equal("x", Expression.Create("**/\\#text").Evaluate(result).First().Value);
+        }
+
+        [Fact]
+        public void Lambda2HtmlRejectsDeeplyNestedLambda()
+        {
+            // Creating a deeply nested lambda object.
+            var root = new Node("div");
+            var current = root;
+            for (var idx = 0; idx < 300; idx++)
+            {
+                var next = new Node("div");
+                current.Add(next);
+                current = next;
+            }
+
+            // Invoking [lambda2html] with our deeply nested lambda object.
+            var signaler = Common.GetSignaler();
+            var input = new Node("lambda2html");
+            input.Add(root);
+            Assert.Throws<HyperlambdaException>(() => signaler.Signal("lambda2html", input));
+        }
+
+        [Fact]
+        public void Lambda2HtmlAcceptsModeratelyNestedLambda()
+        {
+            // Creating a moderately nested lambda object.
+            var root = new Node("div");
+            var current = root;
+            for (var idx = 0; idx < 100; idx++)
+            {
+                var next = new Node("div");
+                current.Add(next);
+                current = next;
+            }
+
+            // Invoking [lambda2html] with our nested lambda object.
+            var signaler = Common.GetSignaler();
+            var input = new Node("lambda2html");
+            input.Add(root);
+            signaler.Signal("lambda2html", input);
+            Assert.NotNull(input.Value);
         }
     }
 }
