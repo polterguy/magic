@@ -2,9 +2,14 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
+using System;
 using System.Linq;
 using System.Text;
 using Xunit;
+using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.Security;
+using Org.BouncyCastle.Crypto.Engines;
+using Org.BouncyCastle.Crypto.Encodings;
 using magic.node.extensions;
 
 namespace magic.lambda.crypto.tests
@@ -346,6 +351,31 @@ crypto.rsa.decrypt:x:@crypto.rsa.encrypt
                 "This is some piece of text that should be encrypted",
                 Encoding.UTF8.GetString(lambda.Children.Skip(3).First().Get<byte[]>()));
             Assert.True(lambda.Children.Skip(2).First().Value is byte[]);
+        }
+
+        [Fact]
+        public void LegacyPkcs1V15CiphertextsAreRejected()
+        {
+            /*
+             * OAEP replaced PKCS#1 v1.5 as the RSA encryption padding, closing the
+             * Bleichenbacher/Manger padding-oracle class. Ciphertexts produced by the legacy
+             * padding are therefore refused with a clean exception rather than accepted.
+             */
+            var lambda = Common.Evaluate(@"
+crypto.rsa.create-key
+   strength:1024");
+            var privateKey = lambda.Children.First().Children.First().GetEx<string>();
+            var publicKey = Convert.FromBase64String(lambda.Children.First().Children.Skip(1).First().GetEx<string>());
+
+            // Producing a ciphertext in the legacy PKCS#1 v1.5 format, as pre-OAEP versions did.
+            var legacy = new Pkcs1Encoding(new RsaEngine());
+            legacy.Init(true, PublicKeyFactory.CreateKey(publicKey));
+            var ciphertext = legacy.ProcessBlock(Encoding.UTF8.GetBytes("legacy-padding"), 0, 14);
+
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.data:" + Convert.ToBase64String(ciphertext) + @"
+crypto.rsa.decrypt:x:@.data
+   private-key:" + privateKey));
         }
     }
 }

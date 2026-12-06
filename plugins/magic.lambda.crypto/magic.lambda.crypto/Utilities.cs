@@ -57,7 +57,10 @@ namespace magic.lambda.crypto
             if (key is string strKey)
                 return Convert.FromBase64String(strKey); // base64 encoded.
 
-            return key as byte[]; // Assuming raw byte[] key.
+            // Rejecting malformed input with a clean exception rather than passing null into the
+            // crypto library, where it would surface as an ungraceful non-HyperlambdaException.
+            return key as byte[] ??
+                throw new HyperlambdaException($"[{keyType}] must be a base64 encoded string or raw byte[] key");
         }
 
         /*
