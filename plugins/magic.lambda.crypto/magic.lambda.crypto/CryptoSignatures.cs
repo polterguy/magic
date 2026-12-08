@@ -87,6 +87,44 @@ namespace magic.lambda.crypto.signatures
         };
     }
 
+    public class EcPublicKeySignature : CryptoSignature
+    {
+        public override IEnumerable<SlotChild> Children => new[]
+        {
+            Option("public-key", CryptoSignaturesLiterals.TypeStringOrBytes, "Public key for the elliptic curve operation", true, kind: "ec-public-key"),
+            Raw(),
+        };
+    }
+
+    public class EcPrivateKeySignature : CryptoSignature
+    {
+        public override IEnumerable<SlotChild> Children => new[]
+        {
+            Option("private-key", CryptoSignaturesLiterals.TypeStringOrBytes, "Private key for the elliptic curve operation", true, kind: "ec-private-key"),
+            Raw(),
+        };
+    }
+
+    public class EcCreateKeySignature : CryptoSignature
+    {
+        public override IEnumerable<SlotChild> Children => new[]
+        {
+            Option("curve", Text, "Elliptic curve: P-256, P-384, or P-521", defaultValue: "P-256", kind: "ec-curve"),
+            Option("seed", CryptoSignaturesLiterals.TypeStringOrBytes, "Optional extra seed for the random generator", kind: "crypto-seed"),
+            Raw(),
+        };
+    }
+
+    public class EcVerifySignature : CryptoSignature
+    {
+        public override IEnumerable<SlotChild> Children => new[]
+        {
+            Option("signature", CryptoSignaturesLiterals.TypeStringOrBytes, "DER encoded ECDSA signature to verify", true, kind: "ec-signature"),
+            Option("public-key", CryptoSignaturesLiterals.TypeStringOrBytes, "Public key used to verify the signature", true, kind: "ec-public-key"),
+            Raw(),
+        };
+    }
+
     public class HashSignature : CryptoSignature
     {
         public override IEnumerable<SlotChild> Children => new[]

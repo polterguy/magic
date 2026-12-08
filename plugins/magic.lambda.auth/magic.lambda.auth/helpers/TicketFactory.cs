@@ -25,7 +25,7 @@ namespace magic.lambda.auth.helpers
         /// </summary>
         /// <param name="settings">Configuration settings</param>
         /// <param name="ticket">Existing user ticket, containing username and roles</param>
-        /// <param name="privateKey">RSA private key as PEM, base64 DER or byte[] to sign with using RS256, or null to sign with HS256 using the auth secret</param>
+        /// <param name="privateKey">RSA or elliptic curve private key as PEM, base64 DER or byte[] to sign with using RS256 or ES256/ES384/ES512, or null to sign with HS256 using the auth secret</param>
         /// <returns>A JWT token</returns>
         public static string CreateTicket(
             IAuthSettings settings,

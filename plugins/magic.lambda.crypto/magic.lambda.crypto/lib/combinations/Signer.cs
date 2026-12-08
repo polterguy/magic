@@ -10,7 +10,7 @@ using magic.node.extensions;
 namespace magic.lambda.crypto.lib.combinations
 {
     /// <summary>
-    /// Helper class to cryptographically sign a message, using the specified private RSA key.
+    /// Helper class to cryptographically sign a message, using the specified private RSA or elliptic curve key.
     /// </summary>
     public class Signer
     {
@@ -20,7 +20,7 @@ namespace magic.lambda.crypto.lib.combinations
         /// <summary>
         /// Creates a new instance of a signer, allowing you to cryptographically sign message(s)
         /// </summary>
-        /// <param name="privateRsaKey">What private RSA key to use for the signing operation</param>
+        /// <param name="privateRsaKey">What private RSA or elliptic curve key to use for the signing operation</param>
         /// <param name="publicKeyFingerprint">The public key's fingerprint</param>
         public Signer(byte[] privateRsaKey, byte[] publicKeyFingerprint)
         {
@@ -90,8 +90,10 @@ namespace magic.lambda.crypto.lib.combinations
                     writer.Write(_publicKeyFingerprint);
 
                     // Writing signature.
-                    var signer = new rsa.Signer(_privateKey);
-                    var signature =  signer.Sign(message);
+                    // Signing with ECDSA or RSA, depending upon the type of the private key.
+                    var signature = ec.Keys.IsEcPrivateKey(_privateKey) ?
+                        new ec.Signer(_privateKey).Sign(message) :
+                        new rsa.Signer(_privateKey).Sign(message);
                     writer.Write(signature.Length);
                     writer.Write(signature);
 

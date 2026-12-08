@@ -54,7 +54,8 @@ const NAMESPACED =
   'auth.ticket.create auth.ticket.get auth.ticket.in-role auth.ticket.refresh auth.ticket.verify ' +
   'auth.token.read auth.token.verify cache.clear cache.count cache.get cache.list cache.set ' +
   'cache.try-get config.get config.load config.save config.section console.log crypto.aes.decrypt ' +
-  'crypto.aes.encrypt crypto.decrypt crypto.encrypt crypto.fingerprint crypto.get-key crypto.hash ' +
+  'crypto.aes.encrypt crypto.decrypt crypto.ec.create-key crypto.ec.decrypt crypto.ec.encrypt ' +
+  'crypto.ec.sign crypto.ec.verify crypto.encrypt crypto.fingerprint crypto.get-key crypto.hash ' +
   'crypto.hash.md5 crypto.hash.sha1 crypto.hash.sha256 crypto.hash.sha384 crypto.hash.sha512 ' +
   'crypto.password.hash crypto.password.verify crypto.random crypto.random.int crypto.rsa.create-key ' +
   'crypto.rsa.decrypt crypto.rsa.encrypt crypto.rsa.sign crypto.rsa.verify crypto.seed crypto.sign ' +

@@ -22,7 +22,7 @@ namespace magic.lambda.auth.signatures
             Map("claims", Text, "Claims to put in the ticket"),
             Option("expires", "DateTime", "Absolute UTC expiration time"),
             Option("duration", "long", "Relative expiration duration in minutes"),
-            Option("private-key", Text, "RSA private key as PEM, or DER as base64 or byte[], signing the ticket with RS256 instead of HS256 using the auth secret", false, "rsa-private-key"),
+            Option("private-key", Text, "RSA or elliptic curve private key as PEM, or DER as base64 or byte[], signing the ticket with RS256, or ES256/ES384/ES512 for P-256/P-384/P-521 keys, instead of HS256 using the auth secret", false, "rsa-private-key,ec-private-key"),
         };
 
         /// <inheritdoc />
@@ -132,7 +132,7 @@ namespace magic.lambda.auth.signatures
         public IEnumerable<SlotChild> Children => new[]
         {
             CreateTicketSignature.Option("roles", "string", "Comma-separated roles required by the token", true, "role"),
-            CreateTicketSignature.Option("public-key", "string", "RSA public key as PEM, or DER as base64 or byte[], accepting only RS256 tokens signed by its private half instead of HS256 tokens signed with the auth secret", false, "rsa-public-key"),
+            CreateTicketSignature.Option("public-key", "string", "RSA or elliptic curve public key as PEM, or DER as base64 or byte[], accepting only tokens signed by its private half using the key's own algorithm instead of HS256 tokens signed with the auth secret", false, "rsa-public-key,ec-public-key"),
         };
     }
 
@@ -147,8 +147,8 @@ namespace magic.lambda.auth.signatures
             {
                 Name = "public-key",
                 Type = "string",
-                Kind = "rsa-public-key",
-                Description = "RSA public key as PEM, or DER as base64 or byte[], to include in the key set, repeat for multiple keys",
+                Kind = "rsa-public-key,ec-public-key",
+                Description = "RSA or elliptic curve public key as PEM, or DER as base64 or byte[], to include in the key set, repeat for multiple keys",
                 Required = true,
                 Mode = SlotChildMode.ValueOrExpression,
                 Cardinality = SlotChildCardinality.OneOrMore,

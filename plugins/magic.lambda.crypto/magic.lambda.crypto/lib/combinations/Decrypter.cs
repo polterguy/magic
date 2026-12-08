@@ -9,21 +9,22 @@ using Util = magic.lambda.crypto.lib.utilities;
 namespace magic.lambda.crypto.lib.combinations
 {
     /// <summary>
-    /// Helper class allowing you to combine AES and RSA cryptography, decrypting
+    /// Helper class allowing you to combine AES and RSA or elliptic curve cryptography, decrypting
     /// a previously encrypted message, that was encrypted using the Encrypter equivalent.
+    /// The type of the private key decides which is used.
     /// </summary>
     public class Decrypter : Util.DecrypterBase
     {
-        readonly byte[] _rsaPrivateKey;
+        readonly byte[] _privateKey;
 
         /// <summary>
         /// Creates a new instance, allowing you to decrypt messages, using the
-        /// specified private RSA key.
+        /// specified private RSA or elliptic curve key.
         /// </summary>
-        /// <param name="rsaPrivateKey">Private RSA key to use for decryption</param>
-        public Decrypter(byte[] rsaPrivateKey)
+        /// <param name="privateKey">Private RSA or elliptic curve key to use for decryption</param>
+        public Decrypter(byte[] privateKey)
         {
-            _rsaPrivateKey = rsaPrivateKey;
+            _privateKey = privateKey;
         }
 
         #region [ -- Implementation of abstract base class -- ]
@@ -40,11 +41,15 @@ namespace magic.lambda.crypto.lib.combinations
                     // Discarding encryption key's fingerprint.
                     encReader.ReadBytes(32);
 
+                    // Elliptic curve packages are [int32 length][ephemeral public key][AES payload].
+                    if (ec.Keys.IsEcPrivateKey(_privateKey))
+                        return new ec.Decrypter(_privateKey).Decrypt(Util.Utilities.ReadRestOfStream(encStream));
+
                     // Reading encrypted AES key.
                     var encryptedAesKey = encReader.ReadBytes(encReader.ReadInt32());
 
                     // Decrypting AES key.
-                    var rsaDecrypter = new lib_rsa.Decrypter(_rsaPrivateKey);
+                    var rsaDecrypter = new lib_rsa.Decrypter(_privateKey);
                     var decryptedAesKey = rsaDecrypter.Decrypt(encryptedAesKey);
 
                     // Reading the encrypted content.

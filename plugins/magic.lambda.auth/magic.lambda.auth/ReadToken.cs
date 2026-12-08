@@ -59,14 +59,15 @@ namespace magic.backend.slots
             };
 
             /*
-             * If caller supplies a public key we ONLY accept RS256 tokens signed by its private half,
+             * If caller supplies a public key we ONLY accept tokens signed by its private half, using the
+             * key's own algorithm, RS256 for RSA keys and ES256/ES384/ES512 for elliptic curve keys,
              * otherwise we validate HS256 tokens using the auth secret, exactly as before.
              */
             var publicKey = AuthSigningKeys.GetKeyArgument(input, "public-key");
             if (publicKey != null)
             {
                 validationParameters.IssuerSigningKey = AuthSigningKeys.GetVerificationKey(publicKey);
-                validationParameters.AlgorithmValidator = (algorithm, key, secToken, valParams) => AuthSigningKeys.IsValidRsaAlgorithm(algorithm);
+                validationParameters.AlgorithmValidator = (algorithm, key, secToken, valParams) => AuthSigningKeys.IsValidAlgorithm(algorithm, publicKey);
             }
             else
             {

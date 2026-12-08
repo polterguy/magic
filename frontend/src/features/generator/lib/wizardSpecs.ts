@@ -107,6 +107,17 @@ export const TIER2_WIZARDS: Record<string, WizardSpec> = {
         ],
       },
       {
+        key: 'ec',
+        label: 'Elliptic curve',
+        slots: [
+          'crypto.ec.create-key',
+          'crypto.ec.encrypt',
+          'crypto.ec.decrypt',
+          'crypto.ec.sign',
+          'crypto.ec.verify',
+        ],
+      },
+      {
         key: 'random',
         label: 'Random',
         slots: ['crypto.random', 'crypto.random.int', 'crypto.seed'],

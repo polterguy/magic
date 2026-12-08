@@ -7,18 +7,19 @@ using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
 using magic.lambda.auth.helpers;
+using Microsoft.IdentityModel.Tokens;
 
 namespace magic.lambda.auth
 {
     /// <summary>
-    /// [auth.jwks] slot returning a JSON Web Key Set for the RSA key(s) supplied by the caller.
+    /// [auth.jwks] slot returning a JSON Web Key Set for the RSA or elliptic curve key(s) supplied by the caller.
     /// </summary>
     [Slot(
         Name = "auth.jwks",
-        Description = "Returns a public JSON Web Key Set for the supplied [public-key] arguments, removing duplicates, allowing other systems to verify RS256 tokens created by [auth.ticket.create]",
+        Description = "Returns a public JSON Web Key Set for the supplied [public-key] arguments, removing duplicates, allowing other systems to verify RS256 or ES256/ES384/ES512 tokens created by [auth.ticket.create]",
         ReturnsMode = SlotReturnsMode.Lambda,
         ReturnsKind = "jwks,lambda-tree",
-        ReturnsDescription = "Returns a [keys] node with one child per supplied key, having [kty], [use], [alg], [kid], [n] and [e]",
+        ReturnsDescription = "Returns a [keys] node with one child per supplied key, having [kty], [use], [alg], [kid], and [n] and [e] for RSA keys, or [crv], [x] and [y] for elliptic curve keys",
         SignatureType = typeof(global::magic.lambda.auth.signatures.JwksSignature))]
     public class GetJwks : ISlot
     {
@@ -51,15 +52,25 @@ namespace magic.lambda.auth
 
             foreach (var jwk in jwks)
             {
-                keys.Add(new Node(".", null, new[]
+                var key = new Node(".", null, new[]
                 {
                     new Node("kty", jwk.Kty),
                     new Node("use", jwk.Use),
                     new Node("alg", jwk.Alg),
                     new Node("kid", jwk.Kid),
-                    new Node("n", jwk.N),
-                    new Node("e", jwk.E),
-                }));
+                });
+                if (jwk.Kty == JsonWebAlgorithmsKeyTypes.EllipticCurve)
+                {
+                    key.Add(new Node("crv", jwk.Crv));
+                    key.Add(new Node("x", jwk.X));
+                    key.Add(new Node("y", jwk.Y));
+                }
+                else
+                {
+                    key.Add(new Node("n", jwk.N));
+                    key.Add(new Node("e", jwk.E));
+                }
+                keys.Add(key);
             }
         }
     }
