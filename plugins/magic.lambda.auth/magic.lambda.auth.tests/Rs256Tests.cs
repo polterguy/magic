@@ -282,7 +282,7 @@ namespace magic.lambda.auth.tests
          * Private helper methods.
          */
 
-        static string CreateToken(object privateKey)
+        internal static string CreateToken(object privateKey)
         {
             var args = new Node();
             args.Add(new Node("username", "foo"));
@@ -293,7 +293,7 @@ namespace magic.lambda.auth.tests
             return args.Get<string>();
         }
 
-        static void Read(string token, object publicKey)
+        internal static void Read(string token, object publicKey)
         {
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
             {

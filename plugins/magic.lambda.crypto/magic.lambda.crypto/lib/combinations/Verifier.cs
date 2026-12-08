@@ -20,7 +20,7 @@ namespace magic.lambda.crypto.lib.combinations
         /// <summary>
         /// Creates a new instance of your class.
         /// </summary>
-        /// <param name="publicKey">Public RSA key to use to verify the integrity of the message</param>
+        /// <param name="publicKey">Public RSA or elliptic curve key to use to verify the integrity of the message</param>
         public Verifier(byte[] publicKey)
         {
             _publicKey = publicKey;
@@ -99,8 +99,11 @@ namespace magic.lambda.crypto.lib.combinations
                     var result = Util.Utilities.ReadRestOfStream(stream);
 
                     // Verifying signature.
-                    var rsaVerifier = new rsa.Verifier(_publicKey);
-                    rsaVerifier.Verify(result, signature);
+                    // Verifying with ECDSA or RSA, depending upon the type of the public key.
+                    if (ec.Keys.IsEcPublicKey(_publicKey))
+                        new ec.Verifier(_publicKey).Verify(result, signature);
+                    else
+                        new rsa.Verifier(_publicKey).Verify(result, signature);
 
                     // Returning only the content of the message to the caller.
                     return result;

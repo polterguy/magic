@@ -2,8 +2,6 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
-using System;
-using System.Text;
 using System.Linq;
 using magic.node;
 using magic.node.extensions;
@@ -36,21 +34,7 @@ namespace magic.lambda.crypto.slots.rsa
 
             // Generating key pair.
             var generator = new KeyGenerator(arguments.Seed);
-            var result = generator.Generate(arguments.Strength);
-            if (arguments.Raw)
-            {
-                // Returning as DER encoded raw byte[].
-                input.Add(new Node("private", result.PrivateKey));
-                input.Add(new Node("public", result.PublicKey));
-            }
-            else
-            {
-                // Returning as base64 encoded DER format.
-                input.Add(new Node("private", Convert.ToBase64String(result.PrivateKey)));
-                input.Add(new Node("public", Convert.ToBase64String(result.PublicKey)));
-            }
-            input.Add(new Node("fingerprint", result.Fingerprint));
-            input.Add(new Node("fingerprint-raw", result.FingerprintRaw));
+            Utilities.AddKeyPair(input, generator.Generate(arguments.Strength), arguments.Raw);
         }
 
         #region [ -- Private helper methods -- ]
@@ -67,10 +51,7 @@ namespace magic.lambda.crypto.slots.rsa
             if (strength < 1024 || strength > 4096)
                 throw new HyperlambdaException("RSA [strength] must be between 1024 and 4096");
 
-            var rawSeed = input.Children.FirstOrDefault(x => x.Name == "seed")?.GetEx<object>();
-            var seed = rawSeed is string strSeed ?
-                Encoding.UTF8.GetBytes(strSeed) :
-                rawSeed as byte[];
+            var seed = Utilities.GetSeed(input);
 
             var raw = input.Children.FirstOrDefault(x => x.Name == "raw")?.GetEx<bool>() ?? false;
 

@@ -7,6 +7,7 @@ using System.Text;
 using System.Linq;
 using magic.node;
 using magic.node.extensions;
+using magic.lambda.crypto.lib.rsa;
 
 namespace magic.lambda.crypto
 {
@@ -61,6 +62,36 @@ namespace magic.lambda.crypto
             // crypto library, where it would surface as an ungraceful non-HyperlambdaException.
             return key as byte[] ??
                 throw new HyperlambdaException($"[{keyType}] must be a base64 encoded string or raw byte[] key");
+        }
+
+        /*
+         * Returns the optional [seed] argument as byte[], string seeds are UTF8 encoded.
+         */
+        internal static byte[] GetSeed(Node input)
+        {
+            var rawSeed = input.Children.FirstOrDefault(x => x.Name == "seed")?.GetEx<object>();
+            return rawSeed is string strSeed ? Encoding.UTF8.GetBytes(strSeed) : rawSeed as byte[];
+        }
+
+        /*
+         * Returns a generated key pair to caller as [private], [public], [fingerprint] and [fingerprint-raw].
+         */
+        internal static void AddKeyPair(Node input, KeyPair keyPair, bool raw)
+        {
+            if (raw)
+            {
+                // Returning as DER encoded raw byte[].
+                input.Add(new Node("private", keyPair.PrivateKey));
+                input.Add(new Node("public", keyPair.PublicKey));
+            }
+            else
+            {
+                // Returning as base64 encoded DER format.
+                input.Add(new Node("private", Convert.ToBase64String(keyPair.PrivateKey)));
+                input.Add(new Node("public", Convert.ToBase64String(keyPair.PublicKey)));
+            }
+            input.Add(new Node("fingerprint", keyPair.Fingerprint));
+            input.Add(new Node("fingerprint-raw", keyPair.FingerprintRaw));
         }
 
         /*

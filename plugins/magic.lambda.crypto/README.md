@@ -14,6 +14,11 @@ cryptographically hashing files and payloads, etc. More specifically this projec
 * __[crypto.rsa.decrypt]__ - RSA decrypts a message
 * __[crypto.rsa.sign]__ - Cryptographically signs a message
 * __[crypto.rsa.verify]__ - Verifies a cryptographic signature of some message
+* __[crypto.ec.create-key]__ - Creates a new elliptic curve keypair
+* __[crypto.ec.encrypt]__ - Encrypts a message for an elliptic curve public key using ECIES
+* __[crypto.ec.decrypt]__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
+* __[crypto.ec.sign]__ - Cryptographically signs a message using ECDSA
+* __[crypto.ec.verify]__ - Verifies an ECDSA signature of some message
 * __[crypto.aes.encrypt]__ - AES encrypts a message
 * __[crypto.aes.decrypt]__ - AES decrypts a message
 * __[crypto.fingerprint]__ - Creates a fingerprint of something
@@ -294,6 +299,58 @@ not a string, but rather an array of `byte[]`. Base64 encoding a byte array norm
 and also require CPU resources in both ends of the communication, implying it is sometimes important to have the
 raw byte array, instead of its base64 encoded equivalent.
 
+### Elliptic curve cryptography
+
+Elliptic curve cryptography gives you the same security as RSA with much smaller keys, and creating a key pair
+is almost instant. A P-256 key is roughly as strong as a 3072 bit RSA key. The following slots are the elliptic
+curve equivalents of the RSA slots.
+
+* __[crypto.ec.create-key]__ - Creates a new elliptic curve keypair
+* __[crypto.ec.encrypt]__ - Encrypts a message for an elliptic curve public key using ECIES
+* __[crypto.ec.decrypt]__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
+* __[crypto.ec.sign]__ - Cryptographically signs a message using ECDSA
+* __[crypto.ec.verify]__ - Verifies an ECDSA signature of some message
+
+They take the same arguments as **[crypto.rsa.create-key]**, **[crypto.rsa.encrypt]** and the other RSA slots, except that **[crypto.ec.create-key]** takes a **[curve]**
+argument instead of **[strength]**. Supported curves are `P-256` (default), `P-384` and `P-521`. Keys are returned
+in the same DER formats as RSA keys, implying SubjectPublicKeyInfo for the public key and PKCS#8 for the private
+key, as base64 encoded strings, or raw `byte[]` if you pass in **[raw]**, with the same **[fingerprint]** and
+**[fingerprint-raw]** children. Keys using any other curve are rejected, also when you load them from somewhere else.
+
+```
+.message:Some message you want to encrypt
+
+crypto.ec.create-key
+   curve:P-256
+
+crypto.ec.encrypt:x:@.message
+   public-key:x:@crypto.ec.create-key/*/public
+
+crypto.ec.decrypt:x:@crypto.ec.encrypt
+   private-key:x:@crypto.ec.create-key/*/private
+
+crypto.ec.sign:x:@.message
+   private-key:x:@crypto.ec.create-key/*/private
+
+crypto.ec.verify:x:@.message
+   signature:x:@crypto.ec.sign
+   public-key:x:@crypto.ec.create-key/*/public
+```
+
+Elliptic curve keys cannot encrypt directly, so **[crypto.ec.encrypt]** uses ECIES. It creates an ephemeral key
+pair on the recipient's curve, derives a 256 bit AES key from the ECDH shared secret using HKDF-SHA256, with the
+ephemeral public key as context, and encrypts the message using AES-GCM. The result is the length of the ephemeral
+public key as `int`, the ephemeral public key in DER format, and the AES encrypted content. There is no size
+limit on the message, as opposed to **[crypto.rsa.encrypt]** which can only encrypt a few hundred bytes. If the
+package is tampered with, or you use the wrong private key, **[crypto.ec.decrypt]** throws an exception.
+
+Signatures are ECDSA with SHA256, DER encoded, using deterministic nonces according to RFC 6979, implying signing
+the same message with the same key always produces the same signature. Just like **[crypto.rsa.verify]**,
+**[crypto.ec.verify]** throws an exception if the signature does not match, and returns nothing if it does.
+
+You can also use elliptic curve keys with **[crypto.encrypt]**, **[crypto.decrypt]**, **[crypto.sign]** and
+**[crypto.verify]**, and with **[auth.ticket.create]** to sign JWT tokens with ES256.
+
 ### Symmetric cryptography using AES
 
 RSA is asymmetric cryptography, implying a different key is used for *decrypting* the data than the key that
@@ -356,16 +413,18 @@ crypto.aes.decrypt:x:-
    password:x:@crypto.random
 ```
 
-## Combining RSA and AES cryptography
+## Combining RSA or elliptic curve cryptography with AES
 
 AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
-these two cryptography functions together.
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
 
-* __[crypto.encrypt]__ - Encrypts some message using AES + RSA, and signs the message in the process
-* __[crypto.decrypt]__ - Decrypts some message using AES + RSA, optionally verifying a signature in the process
-* __[crypto.sign]__ - Cryptographically signs a message using RSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
 * __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
-* __[crypto.get-key]__ - Returns the fingerprint of the RSA key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
 
 The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
 key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
@@ -375,11 +434,11 @@ and the cryptography key into the package. Below is an example.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -393,10 +452,33 @@ crypto.decrypt:x:-
    verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage. The **[crypto.encrypt]** slot can also optionally handle
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
 a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
-key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
 starting from the **[crypto.encrypt]** invocation.
 
 1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
@@ -417,11 +499,11 @@ package.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -458,9 +540,6 @@ perspective it's normally *two* steps to both decrypt and verify the integrity o
 the message originated from, and you've already loaded the correct public key to verify the signature of
 the message.
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage.
-
 ### The encryption format
 
 The encrypted package has the following format.
@@ -481,6 +560,11 @@ to the recipient. The final encryption package has a structure as follows.
 
 Hence, only when *both* of the above lists are done, you have a final encryption package to send
 to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
 
 The other party can retrieve the encryption key used for encrypting the package, using for instance
 the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
@@ -531,11 +615,11 @@ passswords into your Magic database.
 
 ## How to use [crypto.fingerprint]
 
-This slot returns the SHA256 fingerprint of its input, formatted as colon separated hexadecimal, which is what you use to identify a public key. Below is an example, fingerprinting a newly created public key.
+This slot returns the SHA256 fingerprint of its input, formatted as 16 groups of four lowercase hexadecimal characters separated by dashes, such as `09fe-de45-...`, which is what you use to identify a public key. Below is an example, fingerprinting a newly created public key.
 
 ```
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 crypto.fingerprint:x:@crypto.rsa.create-key/*/public
 ```
 
@@ -585,7 +669,7 @@ This slot signs its input with a private key, and is the high level companion of
 
 ```
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 crypto.sign:Some message to sign
    signing-key:x:@crypto.rsa.create-key/*/private
    signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
