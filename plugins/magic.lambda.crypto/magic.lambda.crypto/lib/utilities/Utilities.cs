@@ -68,6 +68,24 @@ namespace magic.lambda.crypto.lib.utilities
             }
         }
 
+        /// <summary>
+        /// Reads a block prefixed by its int32 length from an encrypted package. The length comes from
+        /// the package, so it is rejected unless it is positive and fits in what remains of the stream,
+        /// which guarantees the allocation never exceeds the size of the package itself.
+        /// </summary>
+        /// <param name="reader">Reader positioned at the block's length prefix</param>
+        /// <returns>The block's bytes</returns>
+        public static byte[] ReadLengthPrefixed(BinaryReader reader)
+        {
+            var stream = reader.BaseStream;
+            if (stream.Length - stream.Position < 4)
+                throw new HyperlambdaException("Malformed encrypted package");
+            var length = reader.ReadInt32();
+            if (length <= 0 || length > stream.Length - stream.Position)
+                throw new HyperlambdaException("Malformed encrypted package");
+            return reader.ReadBytes(length);
+        }
+
         /*
          * Helper method to generate a 256 bits 32 byte[] long key from a passphrase.
          */
