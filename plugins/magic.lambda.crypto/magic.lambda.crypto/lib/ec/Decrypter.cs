@@ -34,7 +34,7 @@ namespace magic.lambda.crypto.lib.ec
                 using (var reader = new BinaryReader(stream))
                 {
                     // Reading ephemeral public key, and deriving AES key.
-                    var ephemeralPublic = reader.ReadBytes(reader.ReadInt32());
+                    var ephemeralPublic = Util.Utilities.ReadLengthPrefixed(reader);
                     var aesKey = Keys.DeriveAesKey(_privateKey, Keys.Public(ephemeralPublic), ephemeralPublic);
 
                     // Decrypting content.

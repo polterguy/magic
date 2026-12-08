@@ -129,6 +129,26 @@ namespace magic.lambda.crypto.tests
             Assert.Equal("Hello world", Encoding.UTF8.GetString(decrypted));
         }
 
+        /*
+         * After the 32 bytes fingerprint, the encrypted AES key's length prefix comes from the caller, so
+         * a prefix larger than the package, or a negative one, must be rejected before anything is allocated.
+         */
+        [Theory]
+        [InlineData(int.MaxValue)]
+        [InlineData(-1)]
+        public void DecryptCombinations_MalformedLengthPrefix_Throws(int length)
+        {
+            var generator = new KeyGenerator();
+            var key = generator.Generate(1024);
+
+            var package = new byte[48];
+            BitConverter.GetBytes(length).CopyTo(package, 32);
+
+            var decrypter = new Combinations.Decrypter(key.PrivateKey);
+            var ex = Assert.Throws<HyperlambdaException>(() => decrypter.Decrypt(package));
+            Assert.Contains("Malformed encrypted package", ex.Message);
+        }
+
         [Fact]
         public void EncryptDecryptCombinations_String()
         {

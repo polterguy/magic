@@ -181,6 +181,23 @@ crypto.ec.decrypt:x:-
             Assert.Contains("same curve", ex.Message);
         }
 
+        /*
+         * A package's length prefix comes from the caller, so a prefix larger than the package, a
+         * negative one, or a package too short to hold one must be rejected before anything is allocated.
+         */
+        [Theory]
+        [InlineData("////fwAAAAAAAAAAAAAAAA==")]
+        [InlineData("/////wAAAAAAAAAAAAAAAA==")]
+        [InlineData("AAA=")]
+        public void Decrypt_MalformedLengthPrefix_Throws(string package)
+        {
+            var ex = Assert.Throws<HyperlambdaException>(() => Common.Evaluate($@"
+crypto.ec.create-key
+crypto.ec.decrypt:""{package}""
+   private-key:x:@crypto.ec.create-key/*/private"));
+            Assert.Contains("Malformed encrypted package", ex.Message);
+        }
+
         [Fact]
         public void Combination_EcToEc()
         {
