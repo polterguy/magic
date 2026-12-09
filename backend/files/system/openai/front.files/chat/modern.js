@@ -20,6 +20,21 @@
   }
   customElements.define('ainiro-chatbot', AiniroChatbotEl);
 
+  /*
+   * Keeping keys typed into the chatbot inside the chatbot.
+   *
+   * The shadow DOM makes the host element the event target for page scripts, so they cannot
+   * see the user is typing. Page scroll scripts then treat SPACE as "scroll down a screen".
+   */
+  ['keydown', 'keypress', 'keyup'].forEach(function(type) {
+    host.addEventListener(type, function(e) {
+      const el = e.composedPath()[0];
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) {
+        e.stopPropagation();
+      }
+    });
+  });
+
   // Global handler to make sure we delete session list popup if anything is clicked in document.
   document.addEventListener("click", function () {
     if (window.ainiro && window.ainiro.shadow) {
