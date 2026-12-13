@@ -18,6 +18,15 @@
 // Verifying user is authorized to access endpoint.
 auth.ticket.verify:root
 
+/*
+ * Restricting [order] to the two non-secret columns this endpoint returns. Ordering by a column
+ * leaks its content through the sort order even when the column is stripped from the response, so
+ * without this a caller could sort by the hidden password hash column to read it out.
+ */
+validators.enum:x:@.arguments/*/order
+   .:username
+   .:created
+
 // Opening up our database connection.
 data.connect:[generic|magic]
 

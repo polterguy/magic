@@ -23,6 +23,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "io.file.mixin",
+        PinRequired = true,
         Description = "Loads a static file, applies same-named Hyperlambda codebehind, and returns the mixed result",
         ValueKind = "file-path",
         ValueDescription = "Path to the static file to mix with its same-named .hl codebehind file",

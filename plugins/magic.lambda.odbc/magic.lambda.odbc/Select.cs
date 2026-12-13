@@ -16,6 +16,7 @@ namespace magic.lambda.odbc
     /// </summary>
     [Slot(
         Name = "odbc.select",
+        Whitelistable = false,
         Description = "Executes a SELECT query on the current ODBC connection",
         ValueKind = "sql-select",
         ValueDescription = "SQL query to execute",

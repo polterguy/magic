@@ -15,6 +15,7 @@ namespace magic.lambda.odbc
     /// </summary>
     [Slot(
         Name = "odbc.execute",
+        Whitelistable = false,
         Description = "Executes SQL on the current ODBC connection",
         ValueKind = "sql-execute",
         ValueDescription = "SQL statement to execute",

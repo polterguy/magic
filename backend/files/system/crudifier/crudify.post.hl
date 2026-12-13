@@ -1533,6 +1533,13 @@ semaphore:crudifier
                .
                   ..:Sanity checking group column.
                   validators.enum:x:@.arguments/*/group_column
+            insert-after:x:@.group/*/validators.enum/[1,1]
+               .
+                  ..:Restricting [order] to a column this endpoint actually returns, so an un-returned column or a SQL expression cannot be smuggled through it.
+                  validators.enum:x:@.arguments/*/order
+                     .:result
+            add:x:@.group/*/validators.enum/[2,1]
+               get-nodes:x:@.group/*/validators.enum/[1,1]/*
             add:x:@.group/*/data.connect/*/data.read
                .
                   group
@@ -1673,6 +1680,12 @@ semaphore:crudifier
                   validators.mandatory:x:@.arguments/*/distinct_column
                   ..:"Sanity checking distinct column's name."
                   validators.enum:x:@.arguments/*/distinct_column
+            insert-after:x:@.apply/*/validators.enum/[0,1]
+               .
+                  ..:Restricting [order] to a column this endpoint actually returns, so an un-returned column or a SQL expression cannot be smuggled through it.
+                  validators.enum:x:@.arguments/*/order
+            add:x:@.apply/*/validators.enum/[1,1]
+               get-nodes:x:@.apply/*/validators.enum/[0,1]/*
             strings.join:x:@.temp-cols/*
                .:", "
             set-value:x:@.apply/*/.arguments/*/distinct_column/-
@@ -1757,6 +1770,8 @@ semaphore:crudifier
             remove-nodes:x:@.apply/*/.arguments/*/offset
             remove-nodes:x:@.apply/*/.arguments/*/order/-
             remove-nodes:x:@.apply/*/.arguments/*/order
+            // Dropping the distinct endpoint's [order] allow-list too, since a count returns a single scalar with no ordering.
+            remove-nodes:x:@.apply/*/validators.enum/[1,1]
             remove-nodes:x:@.apply/*/.arguments/*/direction/-
             remove-nodes:x:@.apply/*/.arguments/*/direction
             remove-nodes:x:@.apply/*/data.connect/*/data.read/*/distinct

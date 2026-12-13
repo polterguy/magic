@@ -53,15 +53,19 @@ namespace magic.endpoint.services.utilities
             return true;
         }
 
-        static readonly char[] separator = ['/'];
+        // Both separators, so this check sees the same segments the file resolver does after it normalises '\' to '/'.
+        static readonly char[] separator = ['/', '\\'];
 
         /*
          * Returns true if this is a legal request for a file from the "/etc/www/" folder.
          */
         internal static bool IsLegalFileRequest(string url)
         {
-            // Making sure we don't serve Hyperlambda files.
-            if (url.EndsWith(".hl", StringComparison.Ordinal))
+            // Making sure we don't serve Hyperlambda files, regardless of the casing of the extension.
+            // The Windows filesystem strips trailing dots and spaces at open time, so a request for "foo.hl " or
+            // "foo.hl." would otherwise pass this check yet resolve to the Hyperlambda source "foo.hl". Trimming
+            // them first makes the guard see the filename the filesystem will actually open.
+            if (url.TrimEnd('.', ' ').EndsWith(".hl", StringComparison.OrdinalIgnoreCase))
                 return false;
 
             // Splitting up URL in separate entities.

@@ -15,6 +15,7 @@ namespace magic.lambda.odbc
     /// </summary>
     [Slot(
         Name = "odbc.scalar",
+        Whitelistable = false,
         Description = "Executes SQL and returns a scalar value from the current ODBC connection",
         ValueKind = "sql-scalar",
         ValueDescription = "SQL statement to execute",
