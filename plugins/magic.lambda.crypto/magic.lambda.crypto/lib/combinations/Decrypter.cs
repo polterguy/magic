@@ -46,7 +46,7 @@ namespace magic.lambda.crypto.lib.combinations
                         return new ec.Decrypter(_privateKey).Decrypt(Util.Utilities.ReadRestOfStream(encStream));
 
                     // Reading encrypted AES key.
-                    var encryptedAesKey = encReader.ReadBytes(encReader.ReadInt32());
+                    var encryptedAesKey = Util.Utilities.ReadLengthPrefixed(encReader);
 
                     // Decrypting AES key.
                     var rsaDecrypter = new lib_rsa.Decrypter(_privateKey);
