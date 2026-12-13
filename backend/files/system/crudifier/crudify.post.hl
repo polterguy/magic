@@ -779,14 +779,27 @@ semaphore:crudifier
 
          else
 
+            /*
+             * Restricting [order] to the columns this endpoint returns. Ordering by a column leaks
+             * its content through the sort order even when the column is not part of the result, so
+             * [order] is matched as a whole value against the returned [columns] with
+             * [validators.enum], rejecting an expression or an un-returned column with 400.
+             */
             insert-after:x:@apply/*/data.connect/0
                .
-                  ..:Parametrising our read invocation with ordering arguments if specified.
+                  ..:Restricting [order] to the columns this endpoint returns, then parametrising the read with it.
+                  validators.enum:x:@.arguments/*/order
                   add:x:./*/data.read
                      get-nodes:x:@.arguments/*/order
                      get-nodes:x:@.arguments/*/direction
                   remove-nodes:x:@.arguments/*/order
                   remove-nodes:x:@.arguments/*/direction
+            for-each:x:@apply/**/columns/*
+               get-name:x:@.dp/#
+               unwrap:x:+/*/*
+               add:x:@apply/*/data.connect/*/validators.enum
+                  .
+                     .:x:@get-name
 
          // Removing [operator] argument if there are "locked" columns.
          if:x:@.arguments/*/args/*/columns/*/*/locked
