@@ -316,6 +316,22 @@ namespace magic.node
         /// but only if they implement ICloneable.</returns>
         public Node Clone()
         {
+            return Clone(0);
+        }
+
+        /*
+         * Upper bound on nesting depth while cloning, guarding against an uncatchable stack
+         * overflow - which would terminate the whole process - from a maliciously deep node tree.
+         * The limit is far above the 256 the serializers accept and any realistic lambda, so it
+         * never rejects a tree that normal operation would build or parse.
+         */
+        const int MaxCloneDepth = 1024;
+
+        Node Clone(int depth)
+        {
+            if (depth > MaxCloneDepth)
+                throw new InvalidOperationException("Node is nested too deeply to clone");
+
             var value = Value;
             if (value is ICloneable cloner)
                 value = cloner.Clone();
@@ -327,7 +343,7 @@ namespace magic.node
                 result._children = new List<Node>(count);
                 for (var idx = 0; idx < count; idx++)
                 {
-                    var clone = _children[idx].Clone();
+                    var clone = _children[idx].Clone(depth + 1);
                     clone.Parent = result;
                     result._children.Add(clone);
                 }

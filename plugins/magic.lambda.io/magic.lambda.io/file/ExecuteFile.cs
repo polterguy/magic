@@ -20,6 +20,7 @@ namespace magic.lambda.io.file
     /// </summary>
     [Slot(
         Name = "io.file.execute",
+        PinRequired = true,
         Description = "Loads a Hyperlambda file and evaluates it as if it were inlined; child nodes become its [.arguments]",
         ValueKind = "hyperlambda-file",
         ValueDescription = "File path to execute",
@@ -32,6 +33,7 @@ namespace magic.lambda.io.file
         SignatureType = typeof(global::magic.lambda.io.signatures.ExecuteFileSignature))]
     [Slot(
         Name = "execute-file",
+        PinRequired = true,
         Description = "Loads a Hyperlambda file and evaluates it as if it were inlined; child nodes become its [.arguments]",
         ValueKind = "hyperlambda-file",
         ValueDescription = "File path to execute",

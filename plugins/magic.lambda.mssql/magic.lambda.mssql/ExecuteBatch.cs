@@ -21,6 +21,7 @@ namespace magic.lambda.mssql
     /// </summary>
     [Slot(
         Name = "mssql.execute-batch",
+        Whitelistable = false,
         Description = "Executes a batch SQL script on the current SQL Server connection",
         ValueKind = "sql-batch",
         ValueDescription = "Batch SQL script to execute",

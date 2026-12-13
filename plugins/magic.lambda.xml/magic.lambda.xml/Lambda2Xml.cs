@@ -70,8 +70,14 @@ namespace magic.lambda.xml
 
         #region [ -- Private helper methods -- ]
 
-        static void WriteNode(Node node, XmlWriter writer)
+        // Upper bound on element nesting, guarding against a stack overflow from a maliciously deep lambda.
+        const int MaxDepth = 256;
+
+        static void WriteNode(Node node, XmlWriter writer, int depth = 0)
         {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply");
+
             if (node.Name.StartsWith('@'))
             {
                 writer.WriteAttributeString(node.Name.Substring(1), node.GetEx<string>());
@@ -85,7 +91,7 @@ namespace magic.lambda.xml
                 writer.WriteStartElement(node.Name);
                 foreach (var idx in node.Children)
                 {
-                    WriteNode(idx, writer);
+                    WriteNode(idx, writer, depth + 1);
                 }
                 writer.WriteEndElement();
             }

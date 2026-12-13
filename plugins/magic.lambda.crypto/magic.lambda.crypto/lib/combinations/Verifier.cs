@@ -5,6 +5,7 @@
 using System;
 using System.IO;
 using System.Text;
+using magic.node.extensions;
 using Util = magic.lambda.crypto.lib.utilities;
 
 namespace magic.lambda.crypto.lib.combinations
@@ -89,11 +90,12 @@ namespace magic.lambda.crypto.lib.combinations
                 using (var reader = new BinaryReader(stream))
                 {
                     // Reading signing key.
-                    reader.ReadBytes(32);
+                    var signingKey = reader.ReadBytes(32);
+                    if (signingKey.Length != 32)
+                        throw new HyperlambdaException("Malformed signed package");
 
-                    // Reading signature.
-                    var lengthOfSignature = reader.ReadInt32();
-                    var signature = reader.ReadBytes(lengthOfSignature);
+                    // Reading signature, bounded by what remains of the package so a forged length cannot force a huge allocation.
+                    var signature = Util.Utilities.ReadLengthPrefixed(reader);
 
                     // Reading decrypted content.
                     var result = Util.Utilities.ReadRestOfStream(stream);

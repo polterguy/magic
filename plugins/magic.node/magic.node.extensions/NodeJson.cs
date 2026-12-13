@@ -103,6 +103,17 @@ namespace magic.node.extensions
         /// <returns>The simple object.</returns>
         public static object ToObject(Node source)
         {
+            return ToObject(source, 0);
+        }
+
+        // Upper bound on nesting depth, guarding against a stack overflow from a maliciously deep lambda.
+        const int MaxDepth = 256;
+
+        static object ToObject(Node source, int depth)
+        {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply");
+
             var count = source.ChildCount;
             if (HasNamedChild(source))
             {
@@ -110,7 +121,7 @@ namespace magic.node.extensions
                 for (var idx = 0; idx < count; idx++)
                 {
                     var child = source.ChildAt(idx);
-                    if (!result.TryAdd(child.Name, ChildToObject(child)))
+                    if (!result.TryAdd(child.Name, ChildToObject(child, depth)))
                         throw DuplicateName(child.Name);
                 }
                 return result;
@@ -120,7 +131,7 @@ namespace magic.node.extensions
                 var result = new List<object>(count);
                 for (var idx = 0; idx < count; idx++)
                 {
-                    result.Add(ChildToObject(source.ChildAt(idx)));
+                    result.Add(ChildToObject(source.ChildAt(idx), depth));
                 }
                 return result;
             }
@@ -271,8 +282,11 @@ namespace magic.node.extensions
             return new ArgumentException($"Can not add property {name} to JSON object. Property with the same name already exists.");
         }
 
-        static void WriteContainer(Emitter emitter, Node node)
+        static void WriteContainer(Emitter emitter, Node node, int depth = 0)
         {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply");
+
             var count = node.ChildCount;
             if (HasNamedChild(node))
             {
@@ -282,7 +296,7 @@ namespace magic.node.extensions
                 {
                     var child = node.ChildAt(idx);
                     emitter.Name(child.Name);
-                    WriteChild(emitter, child);
+                    WriteChild(emitter, child, depth);
                 }
                 emitter.EndObject();
             }
@@ -291,7 +305,7 @@ namespace magic.node.extensions
                 emitter.BeginArray();
                 for (var idx = 0; idx < count; idx++)
                 {
-                    WriteChild(emitter, node.ChildAt(idx));
+                    WriteChild(emitter, node.ChildAt(idx), depth);
                 }
                 emitter.EndArray();
             }
@@ -336,18 +350,18 @@ namespace magic.node.extensions
             }
         }
 
-        static void WriteChild(Emitter emitter, Node child)
+        static void WriteChild(Emitter emitter, Node child, int depth)
         {
             if (child.ChildCount > 0)
-                WriteContainer(emitter, child);
+                WriteContainer(emitter, child, depth + 1);
             else
                 WriteValue(emitter, GetValue(child));
         }
 
-        static object ChildToObject(Node child)
+        static object ChildToObject(Node child, int depth)
         {
             if (child.ChildCount > 0)
-                return ToObject(child);
+                return ToObject(child, depth + 1);
             var value = GetValue(child);
             CheckSupported(value);
             return value;

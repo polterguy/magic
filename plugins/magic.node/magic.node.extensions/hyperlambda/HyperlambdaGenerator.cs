@@ -30,6 +30,9 @@ namespace magic.node.extensions.hyperlambda
 
         #region [ -- Private helper methods -- ]
 
+        // Upper bound on nesting depth, guarding against a stack overflow from a maliciously deep lambda.
+        const int MaxDepth = 256;
+
         /*
          * Creates Hyperlambda for the specified level for the given nodes and appends
          * the Hyperlambda into the specified StringBuilder.
@@ -40,6 +43,9 @@ namespace magic.node.extensions.hyperlambda
             int level,
             bool comments)
         {
+            if (level > MaxDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply");
+
             foreach (var idx in nodes)
             {
                 /*
