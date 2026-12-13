@@ -53,15 +53,25 @@ if
    eq:x:@.is-root
       .:bool:false
    .lambda
+      /*
+       * Non-root callers may sort only by a non-secret column, never by a secret column or an
+       * expression. Ordering by a column leaks its content through the sort order even when the
+       * column itself is stripped from the response, so [order] is matched as a whole value against
+       * an allow list, rejecting a secret column or an expression with 400.
+       */
+      validators.enum:x:@.arguments/*/order
+         .:type
+         .:model
+         .:max_tokens
+         .:max_request_tokens
+         .:max_context_tokens
+         .:temperature
+
+      /*
+       * Secret columns may not be filtered on either, since a filter leaks a column's content the
+       * same way a sort does.
+       */
       for-each:x:@.secrets/*
-         strings.concat
-            .:ml_types.
-            get-value:x:@.dp/#
-         if
-            strings.contains:x:@.arguments/*/order
-               get-value:x:@strings.concat
-            .lambda
-               remove-nodes:x:@.arguments/*/order
          strings.concat
             .:ml_types.
             get-value:x:@.dp/#

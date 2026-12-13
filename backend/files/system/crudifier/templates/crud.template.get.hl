@@ -7,7 +7,7 @@
    // Offset into the dataset of where to start retrieving records
    offset:long
 
-   // Fully qualified name of column to order by, must be in TABLE_NAME.COLUMN_NAME format
+   // Column to order by, in TABLE_NAME.COLUMN_NAME format, and only one of the columns the endpoint returns
    order:string
 
    // What direction to order, can be 'asc' or 'desc' implying ascending and descending
