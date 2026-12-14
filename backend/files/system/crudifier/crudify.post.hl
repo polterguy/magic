@@ -1535,9 +1535,13 @@ semaphore:crudifier
                   validators.enum:x:@.arguments/*/group_column
             insert-after:x:@.group/*/validators.enum/[1,1]
                .
-                  ..:Restricting [order] to a column this endpoint actually returns, so an un-returned column or a SQL expression cannot be smuggled through it.
+                  ..:Restricting [order] to a column this endpoint actually returns, so an un-returned column or a SQL expression cannot be smuggled through it. The aggregate column is named after its function.
                   validators.enum:x:@.arguments/*/order
-                     .:result
+                     .:min
+                     .:max
+                     .:sum
+                     .:avg
+                     .:count
             add:x:@.group/*/validators.enum/[2,1]
                get-nodes:x:@.group/*/validators.enum/[1,1]/*
             add:x:@.group/*/data.connect/*/data.read

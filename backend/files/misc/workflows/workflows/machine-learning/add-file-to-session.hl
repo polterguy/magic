@@ -51,8 +51,12 @@ set-value:x:-
       strings.substring:x:@.arguments/*/filename
          .:8
 
+// The cache key the session is stored under.
+execute:magic.ai.session-key
+   session:x:@.arguments/*/_session
+
 // Retrieving current session object to inject the file URL.
-cache.get:x:@.arguments/*/_session
+cache.get:x:@execute
 hyper2lambda:x:-
 switch:x:@strings.split/0/-
    case:png
@@ -101,7 +105,7 @@ switch:x:@strings.split/0/-
 
 // Updating session, now decorated with file URL.
 lambda2hyper:x:@hyper2lambda/*
-cache.set:x:@.arguments/*/_session
+cache.set:x:@execute
    expiration:1200
    value:x:@lambda2hyper
 return

@@ -131,21 +131,26 @@ namespace magic.lambda.auth.helpers
             string roles,
             ISignaler signaler)
         {
+            /*
+             * Parsing the roles once for both ticket sources, such that the same list gives the same answer
+             * in an HTTP request and in a [fork] or task carrying a context ticket. No roles means no match.
+             */
+            var required = (roles ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (required.Length == 0)
+                return false;
+
             // Checking if we've got a context stored ticket.
             var signalerAuth = signaler.Peek<Node>(".auth.ticket.get");
             if (signalerAuth != null)
             {
-                if (!string.IsNullOrEmpty(roles) && !roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Any(x => ContextRoles(signalerAuth).Any(x3 => x3.Get<string>() == x)))
-                    return false;
-                return true; // Success, found at least one roles in context.
+                var userRoles = ContextRoles(signalerAuth);
+                return required.Any(x => userRoles.Any(x3 => x3.Get<string>() == x));
             }
 
             if (ticketProvider == null || !ticketProvider.IsHttp || !ticketProvider.IsAuthenticated())
                 return false;
 
-            if (string.IsNullOrEmpty(roles))
-                return false;
-            return roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Any(x => ticketProvider.InRole(x));
+            return required.Any(ticketProvider.InRole);
         }
 
         /// <summary>

@@ -43,6 +43,8 @@ namespace magic.lambda.http.tests
         [InlineData("https://example.com/a/*", "https://example.com/a", true)]
         [InlineData("https://example.com/a/*", "https://example.com/a/b/c/d", true)]
         [InlineData("https://example.com/a/*", "https://example.com/b/c", false)]
+        // An encoded separator alone is one segment, the way APIs such as GitLab's use it.
+        [InlineData("https://example.com/projects/*", "https://example.com/projects/group%2Fproject", true)]
         [InlineData("https://example.com/a/b/*", "https://example.com/a", false)]
         // An extension wildcard on the final segment.
         [InlineData("https://example.com/files/*.json", "https://example.com/files/data.json", true)]
@@ -118,6 +120,24 @@ namespace magic.lambda.http.tests
         {
             var ex = Assert.Throws<HyperlambdaException>(() => UrlWhitelistComparer.Matches(pin, url));
             Assert.Contains("wildcard", ex.Message);
+        }
+
+        /*
+         * A server may decode and resolve a segment meaning "this folder" or "the parent folder", reaching a path other
+         * than the one the pin was compared to, hence such a segment is refused however it is spelled.
+         */
+        [Theory]
+        [InlineData("https://example.com/public/../admin")]
+        [InlineData("https://example.com/public/%2E%2E/admin")]
+        [InlineData("https://example.com/public/%2e%2e/admin")]
+        [InlineData("https://example.com/public/..%2Fadmin")]
+        [InlineData("https://example.com/public/..%5Cadmin")]
+        [InlineData("https://example.com/public/%2E/x")]
+        [InlineData("https://example.com/public/x%2F..%2F..%2Fadmin")]
+        public void CurrentOrParentFolderSegmentIsRefused(string url)
+        {
+            var ex = Assert.Throws<HyperlambdaException>(() => UrlWhitelistComparer.Matches("https://example.com/public/*", url));
+            Assert.Contains("parent folder", ex.Message);
         }
     }
 }

@@ -52,8 +52,10 @@ select content from ml_history where session_id = @session_id and username = @us
             public:bool:true
             status:int:404
 
-   // Setting active session.
-   cache.set:x:@.arguments/*/session_id
+   // Setting active session, in the part of the cache sessions are confined to.
+   execute:magic.ai.session-key
+      session:x:@.arguments/*/session_id
+   cache.set:x:@execute
       expiration:int:1200
       value:x:@data.select/*/*/content
 

@@ -12,6 +12,12 @@ slots.create:magic.ai.chat
    validators.default:x:@.arguments
       stream:bool:false
 
+   // The cache key the session is stored under, see magic.ai.session-key.
+   .session-key
+   set-value:x:@.session-key
+      execute:magic.ai.session-key
+         session:x:@.arguments/*/session
+
    // Retrieving relevant snippets.
    .context-buffer
    if
@@ -28,7 +34,7 @@ slots.create:magic.ai.chat
             max_tokens:x:@.arguments/*/max_context_tokens
             api_key:x:@.arguments/*/api_key
             search_postfix:x:@.arguments/*/search_postfix
-            session:x:@.arguments/*/session
+            session:x:@.session-key
             session_timeout:x:@.arguments/*/session_timeout
             meta:x:@.arguments/*/meta
          add:x:@.context-buffer
@@ -155,7 +161,7 @@ select prompt, max(completion) as completion
    /*
     * Retrieving session items.
     */
-   cache.get:x:@.arguments/*/session
+   cache.get:x:@.session-key
    if
       not-null:x:@cache.get
       .lambda
@@ -1201,6 +1207,7 @@ select prompt, max(completion) as completion
    insert-before:x:./*/.invoke/0
       get-nodes:x:@.arguments
       get-nodes:x:@.session
+      get-nodes:x:@.session-key
       get-nodes:x:@.token
       get-nodes:x:@.fixed
       get-nodes:x:@.no-cache
@@ -1457,7 +1464,7 @@ select prompt, max(completion) as completion
                   lambda2hyper:x:@.cache-session/*
 
                   // Caching for "session_timeout" seconds (defaults to 20 minutes).
-                  cache.set:x:@.arguments/*/session
+                  cache.set:x:@.session-key
                      expiration:x:@.arguments/*/session_timeout
                      value:x:@lambda2hyper
 
@@ -1524,7 +1531,9 @@ select prompt, max(completion) as completion
                                           session_id:x:@.arguments/*/session
                                           content:x:@lambda2hyper
                                           name:x:@http.post/*/content/*/output/*/*/type/=message/./[0,1]/*/content/0/*/text
-                                    data.execute:delete from ml_history where session_id not in (select session_id from ml_history order by created desc limit 25)
+                                    // Keeping the user's 25 most recent sessions, never touching other users' sessions.
+                                    data.execute:delete from ml_history where username = @username and session_id not in (select session_id from ml_history where username = @username order by created desc limit 25)
+                                       username:x:@.username
                               else
                                  date.now
                                  data.update
@@ -1666,7 +1675,7 @@ select prompt, max(completion) as completion
 
                   // Dreaming to compress memory for next invocation.
                   lambda2hyper:x:@execute-file/*
-                  cache.set:x:@.arguments/*/session
+                  cache.set:x:@.session-key
                      expiration:x:@.arguments/*/session_timeout
                      value:x:@lambda2hyper
 
@@ -1689,7 +1698,7 @@ select prompt, max(completion) as completion
                      else
                         remove-nodes:x:@.session/0
                lambda2hyper:x:@.session/*
-               cache.set:x:@.arguments/*/session
+               cache.set:x:@.session-key
                   expiration:x:@.arguments/*/session_timeout
                   value:x:@lambda2hyper
 
