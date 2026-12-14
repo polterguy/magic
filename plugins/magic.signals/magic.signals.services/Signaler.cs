@@ -271,17 +271,27 @@ namespace magic.signals.services
 
         private static void VerifyWhitelisted(List<Node> whitelist, object svc, string name, Node input)
         {
-            var comparer = (svc as IWhitelistComparer)?.Comparer ?? Wildcard.Matches;
+            var entries = whitelist.Where(x => x.Name == name).ToList();
 
-            if (!whitelist.Any(x =>
-            {
-                if (x.Name != name)
-                    return false;
-                if (x.Value == null)
-                    return true;
-                return comparer(x.Get<string>(), input.GetEx<string>());
-            }))
-                throw new HyperlambdaException($"Slot [{name}] doesn't exist in current scope, or argument `{input.GetEx<string>()}` not allowed");
+            // An entry without a pin grants the slot whatever its argument is, so there is nothing to compare.
+            if (entries.Exists(x => x.Value == null))
+                return;
+
+            /*
+             * Resolving the argument ONCE, and comparing that single value to the pins.
+             *
+             * Notice, the resolved value replaces an expression, such that the slot acts on exactly the value
+             * that was verified. Otherwise the slot resolves the expression a second time, and anything changing
+             * the tree in between, such as a slot unwrapping its own children first, could make that second
+             * resolution reach a target no pin granted.
+             */
+            var value = input.GetEx<string>();
+            var comparer = (svc as IWhitelistComparer)?.Comparer ?? Wildcard.Matches;
+            if (!entries.Exists(x => comparer(x.Get<string>(), value)))
+                throw new HyperlambdaException($"Slot [{name}] doesn't exist in current scope, or argument `{value}` not allowed");
+
+            if (input.Value is Expression)
+                input.Value = value;
         }
 
         #endregion
