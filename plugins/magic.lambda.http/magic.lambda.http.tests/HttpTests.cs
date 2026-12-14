@@ -360,6 +360,70 @@ whitelist
         }
 
         [Fact]
+        public async Task HttpGet_WhitelistPin_HostHeaderToUnpinnedHost_Throws()
+        {
+            var invoked = false;
+            await Assert.ThrowsAsync<HyperlambdaException>(async () => await Common.EvaluateAsync(@"
+whitelist
+   vocabulary
+      http.get:""https://foo.com/*""
+   .lambda
+      http.get:""https://foo.com/x""
+         headers
+            Host:evil.com
+", (_, _) =>
+            {
+                invoked = true;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            }));
+            Assert.False(invoked);
+        }
+
+        [Fact]
+        public async Task HttpGet_WhitelistPin_HostHeaderToPinnedHost_Succeeds()
+        {
+            var invoked = false;
+            await Common.EvaluateAsync(@"
+whitelist
+   vocabulary
+      http.get:""https://foo.com/*""
+   .lambda
+      http.get:""https://foo.com/x""
+         headers
+            Host:foo.com
+", (request, _) =>
+            {
+                invoked = true;
+                Assert.Equal("foo.com", request.Headers.Host);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            });
+            Assert.True(invoked);
+        }
+
+        [Fact]
+        public async Task HttpGet_WhitelistPin_HostHeaderOnRedirectHop_Throws()
+        {
+            var hops = 0;
+            await Assert.ThrowsAsync<HyperlambdaException>(async () => await Common.EvaluateAsync(@"
+whitelist
+   vocabulary
+      http.get:""https://foo.com/start""
+      http.get:""https://bar.com/*""
+   .lambda
+      http.get:""https://foo.com/start""
+         headers
+            Host:foo.com
+", (_, _) =>
+            {
+                hops++;
+                var response = new HttpResponseMessage(HttpStatusCode.Redirect);
+                response.Headers.Location = new Uri("https://bar.com/final");
+                return Task.FromResult(response);
+            }));
+            Assert.Equal(1, hops);
+        }
+
+        [Fact]
         public async Task HttpGet_WhitelistPin_SchemeSwitch_Throws()
         {
             await Assert.ThrowsAsync<HyperlambdaException>(async () => await Common.EvaluateAsync(@"
