@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-14T14:55:17Z",
-  "commit": "c777dfa8ac447503cb2fa83f1e36f843c65f3df1",
+  "generated": "2026-12-14T15:02:14Z",
+  "commit": "152abdf0f06577a166ac5c5df0429e549094f4a4",
   "open-count": 1,
   "dismissed-count": 95,
-  "fixed-count": 125,
+  "fixed-count": 134,
   "open": {
     "critical": 0,
     "high": 1,
