@@ -157,17 +157,17 @@ namespace magic.lambda.http.services
             var request = CreateRequestMessage(method, input, out var headers);
             try
             {
-                /*
-                 * The first URL is re-verified too, since its [url-params] placeholders are
-                 * substituted by CreateRequestMessage above, AFTER the signaler verified the pin
-                 * against the raw template - and a placeholder value can add path segments of its
-                 * own.
-                 */
-                VerifyUrl(signaler, input.Name, request.RequestUri);
-
                 var hops = 0;
                 while (true)
                 {
+                    /*
+                     * Every hop is verified, the first one too, since its [url-params] placeholders
+                     * are substituted by CreateRequestMessage above, AFTER the signaler verified the
+                     * pin against the raw template - and a placeholder value can add path segments
+                     * of its own.
+                     */
+                    VerifyUrl(signaler, input.Name, request);
+
                     // Payload type of request, implying 'PUT', 'POST' or 'PATCH'.
                     if (request.Method != HttpMethod.Get && request.Method != HttpMethod.Delete)
                     {
@@ -240,8 +240,8 @@ namespace magic.lambda.http.services
         }
 
         /*
-         * Returns the request following the specified redirect response, after verifying its
-         * target against the whitelist, or null if the response is not a redirect to follow.
+         * Returns the request following the specified redirect response, or null if the response
+         * is not a redirect to follow. The caller verifies it against the whitelist before sending it.
          */
         static HttpRequestMessage FollowRedirect(
             ISignaler signaler,
@@ -265,7 +265,6 @@ namespace magic.lambda.http.services
             var previous = request.RequestUri;
             request.Dispose();
             var target = new Uri(previous, location);
-            VerifyUrl(signaler, input.Name, target);
             return CreateRedirectRequest(method, previous, headers, target, response.StatusCode);
         }
 
@@ -506,12 +505,30 @@ namespace magic.lambda.http.services
          * signaler did, so both the substituted first URL and every redirect hop stays inside the
          * vocabulary granted to the caller.
          */
-        static void VerifyUrl(ISignaler signaler, string slot, Uri url)
+        static void VerifyUrl(ISignaler signaler, string slot, HttpRequestMessage request)
         {
             var whitelist = signaler.Peek<List<Node>>("whitelist");
             if (whitelist == null)
                 return;
 
+            VerifyUrl(whitelist, slot, request.RequestUri);
+
+            /*
+             * A Host header decides which site the request reaches, since the handler takes the TLS
+             * server name, the certificate name and the virtual host from it, while it connects to
+             * the address of the URL. The site it names must be granted too, otherwise a pinned URL
+             * grants every site served from the same address.
+             */
+            var host = request.Headers.Host;
+            if (host != null)
+                VerifyUrl(whitelist, slot, new UriBuilder(request.RequestUri) { Host = new Uri("http://" + host).Host }.Uri);
+        }
+
+        /*
+         * Verifies a single URL against the specified whitelist.
+         */
+        static void VerifyUrl(List<Node> whitelist, string slot, Uri url)
+        {
             if (!whitelist.Any(x =>
                 x.Name == slot &&
                 (x.Value == null || UrlWhitelistComparer.Matches(x.Get<string>(), url.ToString()))))
