@@ -105,8 +105,12 @@ namespace magic.lambda.io.helpers
          */
         static bool Matches(string pattern, string path, bool isFolder)
         {
-            var patternSegments = pattern.Split('/');
-            var pathSegments = path.Split('/');
+            /*
+             * The file resolver treats '\' as a folder separator, so both are compared with '/' only, which makes
+             * the pin see the same folders as the file that is eventually opened.
+             */
+            var patternSegments = pattern.Replace('\\', '/').Split('/');
+            var pathSegments = path.Replace('\\', '/').Split('/');
             if (patternSegments.Length != pathSegments.Length)
                 return false;
 

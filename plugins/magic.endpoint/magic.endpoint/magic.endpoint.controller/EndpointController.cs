@@ -132,7 +132,11 @@ namespace magic.endpoint.controller
             // Creating and decorating our request object.
             var request = new MagicRequest
             {
-                URL = WebUtility.UrlDecode(url ?? ""),
+                /*
+                 * The file resolver treats '\' as a folder separator, so the URL is given '/' only from here on,
+                 * which makes every check below see the same folders as the file that is eventually opened.
+                 */
+                URL = WebUtility.UrlDecode(url ?? "").Replace('\\', '/'),
                 Verb = verb,
                 Query = Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString()),
                 Headers = Request.Headers.ToDictionary(x => x.Key, x => x.Value.ToString(), StringComparer.OrdinalIgnoreCase),

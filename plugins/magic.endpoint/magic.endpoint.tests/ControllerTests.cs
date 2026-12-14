@@ -96,6 +96,13 @@ namespace magic.endpoint.tests
         }
 
         [Fact]
+        public async Task BackslashInUrlBecomesSlash()
+        {
+            await Run("GET", "admin%5Csecret\\page");
+            Assert.Equal("admin/secret/page", _captured.URL);
+        }
+
+        [Fact]
         public async Task UnsupportedVerbThrows()
         {
             var ex = await Assert.ThrowsAsync<HyperlambdaException>(() => Run("OPTIONS"));
