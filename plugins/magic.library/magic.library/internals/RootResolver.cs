@@ -41,18 +41,14 @@ namespace magic.library.internals
 
         public string AbsolutePath(string path)
         {
-            var relative = path.Replace("\\", "/").TrimStart('/');
-
             /*
-             * A parent segment is never needed to address a dynamic file, since every path is
-             * relative to the dynamic files folder, and it allows a path to spell one folder while
-             * resolving to another - '/etc/../config/x' is '/config/x' once resolved, which defeats
-             * any caller that checks the folder a path starts with before using it.
+             * Opening the canonical form of the path, being the same form a [whitelist] pin is compared to.
+             *
+             * Notice, it refuses a parent segment, since a parent segment is never needed to address a dynamic
+             * file, and it allows a path to spell one folder while resolving to another - '/etc/../config/x'
+             * is '/config/x' once resolved, which defeats any caller that checks the folder a path starts with.
              */
-            if (relative.Split('/').Any(segment => segment == ".."))
-                throw new HyperlambdaException("Path traversal attempt detected");
-
-            var absolute = DynamicFiles + relative;
+            var absolute = DynamicFiles + CanonicalPath.Of(path).TrimStart('/');
             var normalized = Path.GetFullPath(absolute);
             if (!normalized.StartsWith(Path.GetFullPath(DynamicFiles), StringComparison.Ordinal))
                 throw new HyperlambdaException("Path traversal attempt detected");

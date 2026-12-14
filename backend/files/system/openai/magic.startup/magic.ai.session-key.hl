@@ -1,0 +1,18 @@
+/*
+ * Returns the cache key a chat session is stored under, given the session id a client supplied.
+ *
+ * The session id comes from the caller, while the server cache is shared with the system's own
+ * entries, such as the endpoint list, OpenID Connect discovery documents and CAPTCHA challenges.
+ * Prefixing it confines every session to its own part of the cache, whatever id a caller supplies,
+ * while the id itself is still used as is for everything else, such as the socket channel.
+ *
+ * Returns nothing if no session id is given.
+ */
+slots.create:magic.ai.session-key
+   if
+      not-null:x:@.arguments/*/session
+      .lambda
+         strings.concat
+            .:ai.session.
+            get-value:x:@.arguments/*/session
+         return:x:-

@@ -27,8 +27,10 @@ select id from ml_history where session_id = @session_id and username = @usernam
             public:bool:true
             status:int:404
 
-// Retrieving session items.
-cache.get:x:@.arguments/*/session
+// Retrieving session items, from the part of the cache sessions are confined to.
+execute:magic.ai.session-key
+   session:x:@.arguments/*/session
+cache.get:x:@execute
 
 // Checking that cache didn't expire.
 if

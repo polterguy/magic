@@ -3,6 +3,7 @@
  */
 
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using magic.node;
 using magic.node.extensions;
@@ -17,6 +18,7 @@ namespace magic.lambda.http.services.helpers
     {
         static readonly char[] _authorityTerminators = ['/', '?', '#'];
         static readonly char[] _pathTerminators = ['?', '#'];
+        static readonly char[] _separators = ['/', '\\'];
 
 
         /*
@@ -123,9 +125,22 @@ namespace magic.lambda.http.services.helpers
         /*
          * Splits a path into its segments, dropping the empty segments a leading and trailing
          * slash would otherwise produce.
+         *
+         * Notice, a segment meaning "this folder" or "the parent folder" is refused however it is spelled,
+         * since a server may decode '%2E%2E' or '..%2F' and resolve it, reaching a path other than the one
+         * compared here. A segment is decoded and split on both separators to see what a server could see,
+         * while an encoded separator alone, such as GitLab's 'group%2Fproject', remains one legal segment.
          */
-        static string[] Segments(string path) =>
-            path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        static string[] Segments(string path)
+        {
+            var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var idx in segments)
+            {
+                if (Uri.UnescapeDataString(idx).Split(_separators).Any(x => x == "." || x == ".."))
+                    throw new HyperlambdaException($"'{path}' is not a legal URL path in a [whitelist], it refers to the current or parent folder");
+            }
+            return segments;
+        }
 
         /*
          * Extracts the authority (host, port and any user info) of an URL from its raw string form.

@@ -70,6 +70,38 @@ whitelist
          * The file resolver treats '\' as a folder separator, so a pin granting one level of a folder must not grant
          * the levels below it through a backslash.
          */
+        /*
+         * A '.' or empty segment names no folder, so a wildcard segment cannot be used up by one to reach a file one
+         * folder above what the pin allows.
+         */
+        [Theory]
+        [InlineData("/modules/./public/x.md")]
+        [InlineData("/modules//public/x.md")]
+        [InlineData("/modules/.\\public/x.md")]
+        public void DotOrEmptySegmentDoesNotFillAWildcard(string path)
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate($@"
+whitelist
+   vocabulary
+      io.file.exists:/modules/*/public/*.md
+   .lambda
+      io.file.exists:{path}"));
+        }
+
+        [Fact]
+        public void DotSegmentIsTheSameFolder()
+        {
+            var lambda = Common.Evaluate(@"
+whitelist
+   vocabulary
+      io.file.exists:/modules/*/public/*.md
+      return
+   .lambda
+      io.file.exists:/modules/foo/./public/x.md
+      return:foo", new FileService { ExistsAction = path => true });
+            Assert.Equal("foo", lambda.Children.First().Value);
+        }
+
         [Fact]
         public void BackslashDoesNotReachBelowThePinnedFolder()
         {

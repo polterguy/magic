@@ -144,6 +144,14 @@ describe('unpinnedPinRequired', () => {
     ]);
   });
 
+  it('returns file executing slots granted without a pin', () => {
+    expect(
+      unpinnedPinRequired(
+        'execute-file\nio.file.execute:\nio.file.mixin\nexecute-file:/modules/a/b.hl',
+      ),
+    ).toEqual(['execute-file', 'io.file.execute', 'io.file.mixin']);
+  });
+
   it('treats an empty or blank pin as unpinned', () => {
     expect(unpinnedPinRequired('io.file.load:')).toEqual(['io.file.load']);
     expect(unpinnedPinRequired('io.file.load:   ')).toEqual(['io.file.load']);

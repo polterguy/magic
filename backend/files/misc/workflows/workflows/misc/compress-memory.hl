@@ -11,8 +11,12 @@
 // Ensuring user is root.
 auth.ticket.verify:root
 
+// The cache key the session is stored under.
+execute:magic.ai.session-key
+   session:x:@.arguments/*/_session
+
 // Parametrizing dreaming invocation.
-cache.get:x:@.arguments/*/_session
+cache.get:x:@execute
 add:x:./*/execute-file/*/items
    hyper2lambda:x:@cache.get
 
@@ -27,7 +31,7 @@ if
 
       // Updating context.
       lambda2hyper:x:@execute-file/*
-      cache.set:x:@.arguments/*/_session
+      cache.set:x:@execute
          expiration:120
          value:x:@lambda2hyper
 

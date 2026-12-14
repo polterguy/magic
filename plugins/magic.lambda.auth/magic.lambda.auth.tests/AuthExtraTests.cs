@@ -179,10 +179,18 @@ namespace magic.lambda.auth.tests
         }
 
         [Fact]
-        public void InRoleWithoutRolesIsTrueForAnyContextTicket()
+        public void InRoleWithoutRolesIsFalseForAContextTicket()
         {
-            var node = Run("auth.ticket.in-role", new Node(), Ticket("foo", "admin"));
-            Assert.True((bool)node.Value);
+            // Same answer as an HTTP request gives, so a [fork] or task never matches an empty role list.
+            Assert.False((bool)Run("auth.ticket.in-role", new Node(), Ticket("foo", "admin")).Value);
+            Assert.False((bool)Run("auth.ticket.in-role", new Node("", ""), Ticket("foo", "admin")).Value);
+            Assert.False((bool)Run("auth.ticket.in-role", new Node("", " , "), Ticket("foo", "admin")).Value);
+        }
+
+        [Fact]
+        public void InRoleTrimsRoleNamesForAContextTicket()
+        {
+            Assert.True((bool)Run("auth.ticket.in-role", new Node("", "dev, admin"), Ticket("foo", "admin")).Value);
         }
 
         [Fact]
