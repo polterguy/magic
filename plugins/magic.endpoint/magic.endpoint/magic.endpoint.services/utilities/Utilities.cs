@@ -53,9 +53,6 @@ namespace magic.endpoint.services.utilities
             return true;
         }
 
-        // Both separators, so this check sees the same segments the file resolver does after it normalises '\' to '/'.
-        static readonly char[] separator = ['/', '\\'];
-
         /*
          * Returns true if this is a legal request for a file from the "/etc/www/" folder.
          */
@@ -69,7 +66,7 @@ namespace magic.endpoint.services.utilities
                 return false;
 
             // Splitting up URL in separate entities.
-            var splits = url.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+            var splits = url.Split('/', StringSplitOptions.RemoveEmptyEntries);
             // ".well-known" is a public IETF-standard URI prefix (RFC 8615), so it is served despite its leading dot.
             // Any other segment with a leading dot is a hidden file or folder, which is never served.
             return !splits.Any(idx => idx.StartsWith('.') && idx != ".well-known"); // OK URL if none were found!

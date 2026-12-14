@@ -65,5 +65,37 @@ whitelist
 
             Assert.Equal("foo", lambda.Children.First().Value);
         }
+
+        /*
+         * The file resolver treats '\' as a folder separator, so a pin granting one level of a folder must not grant
+         * the levels below it through a backslash.
+         */
+        [Fact]
+        public void BackslashDoesNotReachBelowThePinnedFolder()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+whitelist
+   vocabulary
+      io.file.exists:/etc/*
+   .lambda
+      io.file.exists:/etc/foo\bar.txt"));
+        }
+
+        [Fact]
+        public void BackslashIsMatchedAsASeparator()
+        {
+            var reached = false;
+            var lambda = Common.Evaluate(@"
+whitelist
+   vocabulary
+      io.file.exists:/etc/*
+      return
+   .lambda
+      io.file.exists:/etc\bar.txt
+      return:foo", new FileService { ExistsAction = path => { reached = true; return true; } });
+
+            Assert.True(reached);
+            Assert.Equal("foo", lambda.Children.First().Value);
+        }
     }
 }
