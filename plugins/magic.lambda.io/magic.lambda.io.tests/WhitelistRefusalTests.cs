@@ -84,6 +84,7 @@ whitelist
         [Fact]
         public void BackslashIsMatchedAsASeparator()
         {
+            var reached = false;
             var lambda = Common.Evaluate(@"
 whitelist
    vocabulary
@@ -91,8 +92,9 @@ whitelist
       return
    .lambda
       io.file.exists:/etc\bar.txt
-      return:foo");
+      return:foo", new FileService { ExistsAction = path => { reached = true; return true; } });
 
+            Assert.True(reached);
             Assert.Equal("foo", lambda.Children.First().Value);
         }
     }
