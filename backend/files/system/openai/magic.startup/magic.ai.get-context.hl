@@ -178,40 +178,10 @@ slots.create:magic.ai.get-context
                set-value:x:@.retrieval
                   .:embeddings
 
-   // Making sure we actually have a [session] argument before we try to create a tal for our SQL.
    /*
     * Function and widget snippets declare tools and are never returned as context.
     */
    .tail:" and (ts.meta is null or (ts.meta not like 'FUNCTION_INVOCATION ==> %' and ts.meta not like 'WIDGET ==> %'))"
-   .next
-   .cache-key
-   if
-      and
-         exists:x:@.arguments/*/session
-         not-null:x:@.arguments/*/session
-      .lambda
-
-         // Figuring out cache key to use for snippets we've already used in session.
-         set-value:x:@.cache-key
-            strings.concat
-               get-value:x:@.arguments/*/session
-               .:.IDs
-
-         // Retrieving IDs of snippet's we already used in session from cache.
-         cache.get:x:@.cache-key
-         if
-            not-null:x:@cache.get
-            .lambda
-
-               // Adding our tail to our SQL contaning all IDs of items we've previously used.
-               set-value:x:@.tail
-                  strings.concat
-                     get-value:x:@.tail
-                     .:" and ts.id not in("
-                     get-value:x:@cache.get
-                     .:)
-               set-value:x:@.next
-                  get-value:x:@cache.get
 
    // Checking if we've got a meta filter argument.
    if
@@ -424,9 +394,6 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
    // Temporary variable used to calculate tokens.
    .tmp:
 
-   // Used to store IDs of snippets we've created context out of.
-   .ids
-
    /*
     * Running through all training snippets, creating our context,
     * and storing referenced snippets in the process.
@@ -477,12 +444,6 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
                   set-value:x:@.context
                      get-value:x:@.tmp
 
-                  // Storing ID of currently used snippet.
-                  unwrap:x:+/*/*
-                  add:x:@.ids
-                     .
-                        .:x:@.dp/#/*/id
-
                   /*
                    * Checking if we can use currently iterated snippet as a "reference",
                    * which is only true if the snippet actually contains a [uri], and has
@@ -518,53 +479,6 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
    set-value:x:@.context
       strings.trim:x:@.context
          .:"\r\n \t-"
-
-   // Making sure we've got a [session] before storing snippet IDs into cache.
-   if
-      and
-         exists:x:@.arguments/*/session
-         not-null:x:@.arguments/*/session
-      .lambda
-
-         // Storing IDs of snippets we've already used for session in server cache.
-         .value
-         set-value:x:@.value
-            strings.join:x:@.ids/*
-               .:,
-         if
-            not-null:x:@.tail/+
-            .lambda
-
-               // Adding snippets from session to [.value].
-               set-value:x:@.value
-                  strings.concat
-                     get-value:x:@.value
-                     .:,
-                     get-value:x:@.tail/+
-               set-value:x:@.value
-                  strings.trim:x:@.value
-                     .:,
-
-               /*
-                * Making sure we never cache more than maximum 20 IDs to allow for
-                * re-retrieving the same snippet again.
-                */
-               strings.split:x:@.value
-                  .:,
-               if
-                  mte
-                     get-count:x:@strings.split/*
-                     .:int:20
-                  .lambda
-                     remove-nodes:x:@strings.split/*/[15,20]
-                     set-value:x:@.value
-                        strings.join:x:@strings.split/*
-                           .:,
-
-         // Storing snippet IDs used in cache.
-         cache.set:x:@.cache-key
-            value:x:@.value
-            expiration:x:@.arguments/*/session_timeout
 
    // Returning context and relevant snippets to caller.
    if
