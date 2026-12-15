@@ -83,6 +83,7 @@ namespace magic.lambda.io.file
                 var filename = input.GetEx<string>();
                 var path = _rootResolver.AbsolutePath(filename);
                 Utilities.EnsureNotRestricted(signaler, _rootResolver, input.Name, path);
+                Utilities.EnsureExecutable(signaler, _rootResolver, input.Name, path);
                 var hyperlambda = await _service.LoadAsync(path);
 
                 // Creating and parametrising our lambda object from argument + file's Hyperlambda content.
@@ -93,8 +94,9 @@ namespace magic.lambda.io.file
                  * declaration and masking any debug recorder while doing so.
                  *
                  * The file being executed is pre-authored, trusted content - a role was only
-                 * ever granted permission to invoke it BY ITS EXACT PATH (see IWhitelistComparer
-                 * above), never handed a vocabulary of slots to run with, so its own statements
+                 * ever granted permission to invoke it by a pinned path (see IWhitelistComparer
+                 * above), inside /modules/ or /etc/ (see Utilities.EnsureExecutable), never handed
+                 * a vocabulary of slots to run with, so its own statements
                  * must run fully trusted - the same way a dynamic slot's body already does (see
                  * [signal]/[execute] in magic.lambda.slots/Signal.cs). Without this, a sandboxed
                  * caller could be granted [execute-file] for one specific file and still have

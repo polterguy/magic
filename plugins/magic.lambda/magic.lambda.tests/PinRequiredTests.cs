@@ -27,6 +27,9 @@ namespace magic.lambda.tests
         [InlineData(":*")]
         [InlineData(":**")]
         [InlineData(":\" * \"")]
+        [InlineData(":/*")]
+        [InlineData(":/*/*/*")]
+        [InlineData(":\"/*/ */*/\"")]
         public void WhitelistRefusesSlotThatMustBePinnedWithoutAPin(string pin)
         {
             var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate($@"
@@ -51,6 +54,22 @@ whitelist
       pinned-only:foo
       return-value:x:@pinned-only");
             Assert.Equal("OK", lambda.Children.First().Value);
+        }
+
+        [Theory]
+        [InlineData("/")]
+        [InlineData("/*/*/*.hl")]
+        [InlineData("https://*")]
+        public void WhitelistAcceptsPinThatIsMoreThanWildcardSegments(string pin)
+        {
+            var lambda = Common.Evaluate($@"
+whitelist
+   vocabulary
+      pinned-only:""{pin}""
+      return
+   .lambda
+      return:foo");
+            Assert.Equal("foo", lambda.Children.First().Value);
         }
 
         [Fact]

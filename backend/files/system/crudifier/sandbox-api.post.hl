@@ -298,7 +298,7 @@ if
       set-value:x:@.endpoint/0
          strings.replace:x:@.endpoint/0
             .:"{execute-help}"
-            .:"\r\n\r\nIf your vocabulary includes [execute-file] or [io.file.execute], pinned to\r\none or more file paths, you can invoke any of those files directly:\r\n\r\n   execute-file:\"/foo/bar.hl\"\r\n      argument1:\"foo\"\r\n      argument2:int:57\r\n   return-nodes:x:-/*\r\n\r\nThe above returns a list of items. If the file returns a single value instead,\r\nuse:\r\n\r\n   execute-file:\"/foo/bar.hl\"\r\n   return-value:x:-\r\n\r\nMost arguments are optional. Call [describe] to see the exact paths pinned to\r\nyour role, and use [io.file.load] against a given path to read its source and\r\nlearn which arguments it accepts."
+            .:"\r\n\r\nIf your vocabulary includes [execute-file] or [io.file.execute], pinned to\r\none or more file paths inside /modules/ or /etc/, you can invoke any of those files directly:\r\n\r\n   execute-file:\"/modules/foo/bar.hl\"\r\n      argument1:\"foo\"\r\n      argument2:int:57\r\n   return-nodes:x:-/*\r\n\r\nThe above returns a list of items. If the file returns a single value instead,\r\nuse:\r\n\r\n   execute-file:\"/modules/foo/bar.hl\"\r\n   return-value:x:-\r\n\r\nMost arguments are optional. Call [describe] to see the exact paths pinned to\r\nyour role, and use [io.file.load] against a given path to read its source and\r\nlearn which arguments it accepts."
 else
    set-value:x:@.endpoint/0
       strings.replace:x:@.endpoint/0
