@@ -34,8 +34,6 @@ slots.create:magic.ai.chat
             max_tokens:x:@.arguments/*/max_context_tokens
             api_key:x:@.arguments/*/api_key
             search_postfix:x:@.arguments/*/search_postfix
-            session:x:@.session-key
-            session_timeout:x:@.arguments/*/session_timeout
             meta:x:@.arguments/*/meta
          add:x:@.context-buffer
             get-nodes:x:@signal/*
