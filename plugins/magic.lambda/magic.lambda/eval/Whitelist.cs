@@ -89,16 +89,11 @@ namespace magic.lambda.eval
 
         /*
          * Returns true if the vocabulary entry carries a value that is more than wildcards.
-         *
-         * Notice, a pin of nothing but wildcard segments, being slashes and stars only, matches every argument
-         * of its shape and so pins nothing, while a literal "/" names exactly one argument and does.
          */
         static bool IsPinned(Node entry)
         {
-            var pin = entry.Get<string>()?.Trim();
-            if (string.IsNullOrEmpty(pin))
-                return false;
-            return !pin.Contains('*') || pin.Any(x => x != '*' && x != '/' && !char.IsWhiteSpace(x));
+            var pin = entry.Get<string>()?.Trim('*', ' ', '\t', '\r', '\n');
+            return !string.IsNullOrEmpty(pin);
         }
 
         /*
