@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Both can be overridden from the environment, e.g.  IMAGE=servergardens/magic-backend:v24.2.0 ./update-deployments.sh
 NAMESPACE="${NAMESPACE:-cloudlets}"
-IMAGE="${IMAGE:-servergardens/magic-backend:v24.4.12}"
+IMAGE="${IMAGE:-servergardens/magic-backend:v24.5.11}"
 FSGROUP="999"
 
 # Set ONLY to the name of one deployment to try the script on just that one, e.g.  ONLY=thomastest-team ./update-deployments.sh
@@ -62,6 +62,14 @@ GCM_ENV="DOTNET_GCConserveMemory"
 # token mounted at all, rather than the namespace's "default" SA every pod gets otherwise.
 NOAPI_SA="no-api-access"
 
+# Cloudlets run code that fetches URLs their users give them, so their outgoing traffic is kept on the public
+# internet: any public address, plus port 53 for DNS, but never the node's cloud metadata service (169.254.169.254),
+# the cluster's pods and services, the VPC, loopback or carrier-grade NAT. Replies to incoming requests are not
+# egress, so the ingress keeps reaching the pods. Cloudlets keep their database on their own volume (SQLite), so
+# nothing internal is needed. With ONLY set, the policy covers just that deployment's pods, under its own name, so
+# it can be tried on one cloudlet first; a run without ONLY covers the whole namespace.
+EGRESS_POLICY="public-egress-only"
+
 echo "========================================="
 echo "Safe upgrade of deployments in $NAMESPACE"
 echo "Cluster:      $(kubectl config current-context)"
@@ -99,6 +107,42 @@ metadata:
   name: $NOAPI_SA
   namespace: $NAMESPACE
 automountServiceAccountToken: false
+EOF
+
+if [[ -n "$ONLY" ]]; then
+  POLICY_NAME="$EGRESS_POLICY-$ONLY"
+  POLICY_PODS="{ matchLabels: { app: $ONLY } }"
+else
+  POLICY_NAME="$EGRESS_POLICY"
+  POLICY_PODS="{}"
+fi
+kubectl apply -f - <<EOF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: $POLICY_NAME
+  namespace: $NAMESPACE
+spec:
+  podSelector: $POLICY_PODS
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
 EOF
 
 # The deployment currently paused by this script. If the script dies half way through, for instance on Ctrl+C or a
