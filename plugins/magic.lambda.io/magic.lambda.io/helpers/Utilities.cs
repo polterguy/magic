@@ -74,6 +74,37 @@ namespace magic.lambda.io.helpers
         }
 
         /*
+         * The folders a [whitelist] can execute files from.
+         *
+         * A file run with [io.file.execute] or [execute-file] runs with the whitelist cleared, and its [.arguments]
+         * come from its caller, so the caller borrows everything the file can do, with values the caller chooses.
+         * The platform's own files, such as the workflow helpers in /system/ and /misc/, take configuration keys,
+         * URLs and connection strings as arguments, since they were written for trusted callers. Hence a sandbox can
+         * only ever execute the operator's own files, being modules and files in /etc/, however its vocabulary is
+         * pinned, while code running without a whitelist, which is trusted, still executes any file.
+         */
+        static readonly string[] ExecutableFolders = { "modules", "etc" };
+
+        /*
+         * Throws if a [whitelist] is in scope and the path is outside the folders a sandbox can execute files from.
+         *
+         * Notice, the path is resolved first, since '/modules/x/../../system/y.hl' names a file in /system/. The
+         * comparison is case sensitive, which can only refuse a file, never let one through.
+         */
+        internal static void EnsureExecutable(ISignaler signaler, IRootResolver rootResolver, string slot, string path)
+        {
+            // No signaler means no scope, which is how a slot is invoked directly by a test.
+            if (signaler?.Peek<List<Node>>("whitelist") == null)
+                return;
+
+            var resolved = Path.GetFullPath(path);
+            if (ExecutableFolders.Any(x => resolved.StartsWith(Path.GetFullPath(rootResolver.DynamicFiles + x) + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
+                return;
+
+            throw new HyperlambdaException($"Slot [{slot}] can only execute files inside /modules/ or /etc/ in current scope");
+        }
+
+        /*
          * Compares a whitelist vocabulary pin to a FILENAME, such as "/etc/*" or "/etc/*.md".
          */
         internal static bool MatchesFile(string pattern, string filename)
