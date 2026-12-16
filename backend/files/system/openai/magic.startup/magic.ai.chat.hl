@@ -1472,14 +1472,16 @@ select prompt, max(completion) as completion
                         .:bool:true
                      .lambda
 
-                        // Avoiding "session injection attacks".
+                        // Avoiding "session injection attacks", and never persisting a session without an owner.
                         if
-                           and
-                              neq:x:@.arguments/*/user_id
-                                 auth.ticket.get
-                              not
-                                 strings.starts-with:x:@.arguments/*/user_id
-                                    .:u_
+                           or
+                              null:x:@.arguments/*/user_id
+                              and
+                                 neq:x:@.arguments/*/user_id
+                                    auth.ticket.get
+                                 not
+                                    strings.starts-with:x:@.arguments/*/user_id
+                                       .:u_
                            .lambda
 
                               // Oops, somebody tried to inject data into user's persisted session.
