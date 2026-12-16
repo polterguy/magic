@@ -15,7 +15,7 @@ RUN npm ci --ignore-scripts && npm run build
 # =========================
 # Backend build stage
 # =========================
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /app
 
 # The build settings and the analyzer package of the solution live next to the folders below, and the lock file was
@@ -33,7 +33,7 @@ COPY backend/sqlite-plugins/ /magic/sqlite-plugins/
 # =========================
 # Runtime stage
 # =========================
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:1a48394b6f29d3a32c79d9edecd4abda0ecbe8776d567dbfc4590ed6979c740c
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784
 
 WORKDIR /magic
 COPY --from=build /magic ./
