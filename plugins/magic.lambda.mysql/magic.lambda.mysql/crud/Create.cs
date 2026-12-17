@@ -19,6 +19,7 @@ namespace magic.lambda.mysql.crud
     /// </summary>
     [Slot(
         Name = "mysql.create",
+        Whitelistable = false,
         Description = "Inserts rows through the current MySQL connection",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "",

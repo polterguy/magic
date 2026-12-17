@@ -17,6 +17,7 @@ namespace magic.lambda.mssql.crud
     /// </summary>
     [Slot(
         Name = "mssql.read",
+        Whitelistable = false,
         Description = "Reads rows through the current SQL Server connection",
         ReturnsMode = SlotReturnsMode.Lambda,
         ReturnsKind = "node-list",

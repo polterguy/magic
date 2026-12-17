@@ -17,6 +17,7 @@ namespace magic.lambda.mssql.crud
     /// </summary>
     [Slot(
         Name = "mssql.update",
+        Whitelistable = false,
         Description = "Updates rows through the current SQL Server connection; use [where] to constrain affected rows",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "integer,number",

@@ -17,6 +17,8 @@ namespace magic.lambda.sqlite
     /// </summary>
     [Slot(
         Name = "sqlite.connect",
+        // The database is the boundary of a [whitelist], so an entry without one would grant every database, the magic database included.
+        PinRequired = true,
         Description = "Opens a SQLite connection",
         ValueKind = "database-name,connection-string",
         ValueDescription = "Optional DATABASE_NAME or [CONNECTION_STRING|DATABASE_NAME] override",

@@ -14,6 +14,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mysql.transaction.rollback",
+        Whitelistable = false,
         Description = "Rolls back the current MySQL transaction",
         ReturnsMode = SlotReturnsMode.None,
         RequiresScope = "mysql.transaction",

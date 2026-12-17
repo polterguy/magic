@@ -41,6 +41,7 @@ namespace magic.data.common.helpers
             var explicitType = input.Children.FirstOrDefault(x => x.Name == "database-type");
             var databaseType = explicitType?.GetEx<string>() ?? _settings.DefaultDatabaseType;
             explicitType?.UnTie();
+            Executor.VerifyWhitelistedDatabaseType(signaler, databaseType);
 
             /*
              * The composed slot name is only exempted from the whitelist when it was built purely

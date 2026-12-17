@@ -15,6 +15,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mssql.transaction.create",
+        Whitelistable = false,
         Description = "Creates a SQL Server transaction",
         ReturnsMode = SlotReturnsMode.None,
         RequiresScope = "mssql.connection",

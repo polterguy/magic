@@ -17,6 +17,7 @@ namespace magic.lambda.mysql.crud
     /// </summary>
     [Slot(
         Name = "mysql.delete",
+        Whitelistable = false,
         Description = "Deletes rows through the current MySQL connection; include a [where] child unless intentionally deleting every row in the table",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "integer,number",

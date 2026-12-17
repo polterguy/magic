@@ -17,6 +17,7 @@ namespace magic.lambda.mssql.crud
     /// </summary>
     [Slot(
         Name = "mssql.delete",
+        Whitelistable = false,
         Description = "Deletes rows through the current SQL Server connection; include a [where] child unless intentionally deleting every row in the table",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "integer,number",

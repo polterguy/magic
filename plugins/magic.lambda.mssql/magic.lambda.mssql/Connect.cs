@@ -16,6 +16,8 @@ namespace magic.lambda.mssql
     /// </summary>
     [Slot(
         Name = "mssql.connect",
+        // A pinned database is no boundary here, since a [table] such as 'magic.dbo.tasks' reaches every other database on the server, so none of its slots can be whitelisted.
+        Whitelistable = false,
         Description = "Opens a SQL Server connection",
         ValueKind = "database-name,connection-string",
         ValueDescription = "Optional DATABASE_NAME or [CONNECTION_STRING|DATABASE_NAME] override",
