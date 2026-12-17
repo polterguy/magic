@@ -18,6 +18,7 @@ namespace magic.lambda.mysql.crud
     /// </summary>
     [Slot(
         Name = "mysql.read",
+        Whitelistable = false,
         Description = "Reads rows through the current MySQL connection",
         ReturnsMode = SlotReturnsMode.Lambda,
         ReturnsKind = "node-list",

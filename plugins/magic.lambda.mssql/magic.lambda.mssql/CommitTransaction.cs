@@ -14,6 +14,7 @@ namespace magic.lambda.mysql
     /// </summary>
     [Slot(
         Name = "mssql.transaction.commit",
+        Whitelistable = false,
         Description = "Commits the current SQL Server transaction",
         ReturnsMode = SlotReturnsMode.None,
         RequiresScope = "mssql.transaction",

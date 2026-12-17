@@ -17,6 +17,7 @@ namespace magic.lambda.mysql.crud
     /// </summary>
     [Slot(
         Name = "mysql.update",
+        Whitelistable = false,
         Description = "Updates rows through the current MySQL connection; use [where] to constrain affected rows",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "integer,number",

@@ -14,6 +14,8 @@ namespace magic.data.common.slots
     /// </summary>
     [Slot(
         Name = "data.connect",
+        // The database is the boundary of a [whitelist], so an entry without one would grant every database, the magic database included.
+        PinRequired = true,
         Description = "Opens a database connection using the configured provider",
         ValueKind = "database-name,connection-string",
         ValueDescription = "Optional DATABASE_NAME or [CONNECTION_STRING|DATABASE_NAME] override",

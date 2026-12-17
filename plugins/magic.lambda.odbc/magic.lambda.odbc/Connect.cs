@@ -16,6 +16,8 @@ namespace magic.lambda.odbc
     /// </summary>
     [Slot(
         Name = "odbc.connect",
+        // The database is the boundary of a [whitelist], so an entry without one would grant every database, the magic database included.
+        PinRequired = true,
         Description = "Opens a ODBC connection",
         ValueKind = "connection-string",
         ValueDescription = "Optional ODBC connection string override; ODBC does not use the database-name shorthand supported by other database providers",

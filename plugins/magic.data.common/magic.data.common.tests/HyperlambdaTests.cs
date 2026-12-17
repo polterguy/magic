@@ -44,11 +44,11 @@ data.connect:some database
         [Fact]
         public void Connect_RawConnectionString_ThrowsWhenSandboxed()
         {
-            // Sandboxed code may name a database, never supply a connection string.
+            // Sandboxed code may name a database, never supply a connection string, even when the pin lets it through.
             Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
 whitelist
    vocabulary
-      data.connect:*
+      data.connect:Data*
       data.read
    .lambda
       data.connect:Data Source=/tmp/evil.db;

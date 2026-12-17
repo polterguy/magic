@@ -19,6 +19,7 @@ namespace magic.lambda.mssql.crud
     /// </summary>
     [Slot(
         Name = "mssql.create",
+        Whitelistable = false,
         Description = "Inserts rows through the current SQL Server connection",
         ReturnsMode = SlotReturnsMode.Value,
         ReturnsKind = "",
