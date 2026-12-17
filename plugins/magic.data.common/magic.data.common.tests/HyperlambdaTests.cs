@@ -41,6 +41,57 @@ data.connect:some database
 "));
         }
 
+        /*
+         * The data slots signal the database specific slot with the whitelist skipped when the database type comes from
+         * configuration, which is mysql here, and a pinned database is no boundary for MySQL or SQL Server, so a sandbox
+         * cannot use them through the data slots either, whether configured or picked by the caller.
+         */
+        [Theory]
+        [InlineData("data.create")]
+        [InlineData("data.read")]
+        [InlineData("data.update")]
+        [InlineData("data.delete")]
+        public void DataSlot_ConfiguredMySql_ThrowsWhenSandboxed(string slot)
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate($@"
+whitelist
+   vocabulary
+      {slot}
+   .lambda
+      {slot}
+         table:magic.tasks
+"));
+            Assert.Equal("The data slots cannot use a mysql database in current scope", exception.Message);
+        }
+
+        [Fact]
+        public void DataSlot_ExplicitSqlServer_ThrowsWhenSandboxed()
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+whitelist
+   vocabulary
+      data.read
+   .lambda
+      data.read
+         database-type:mssql
+         table:magic.dbo.tasks
+"));
+            Assert.Equal("The data slots cannot use a mssql database in current scope", exception.Message);
+        }
+
+        [Fact]
+        public void Connect_MySql_ThrowsWhenSandboxed()
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+whitelist
+   vocabulary
+      data.connect:crm
+   .lambda
+      data.connect:crm
+"));
+            Assert.Equal("The data slots cannot use a mysql database in current scope", exception.Message);
+        }
+
         [Fact]
         public void Connect_RawConnectionString_ThrowsWhenSandboxed()
         {

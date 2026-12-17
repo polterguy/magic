@@ -203,6 +203,28 @@ namespace magic.data.common.tests
             Assert.Equal("Data Source=files/data/crm.db", ConnectionString("crm", "mssql", sandboxed: true));
         }
 
+        /*
+         * The magic database holds the scheduler's tasks, which run without any whitelist, so a sandbox can never open it,
+         * whatever form the name has, and whatever pin let it through.
+         */
+        [Theory]
+        [InlineData("magic")]
+        [InlineData("MAGIC")]
+        [InlineData("[magic]")]
+        [InlineData("[generic|magic]")]
+        [InlineData("[other|Magic]")]
+        public void MagicDatabaseIsRefusedInSandbox(string value)
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => ConnectionString(value, "sqlite", sandboxed: true));
+            Assert.Equal("The magic database cannot be used in current scope", exception.Message);
+        }
+
+        [Fact]
+        public void MagicDatabaseStillWorksOutsideSandbox()
+        {
+            Assert.Equal("Data Source=/dynamic/data/magic.db", ConnectionString("magic"));
+        }
+
         #endregion
 
         #region [ -- Commands -- ]

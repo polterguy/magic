@@ -19,7 +19,7 @@ namespace magic.library.tests
      * which git reads as options, and [--upload-pack] and [--receive-pack] run a command, and the rest read or rewrite any repository the server can reach,
      * and so are the GitHub slots, which act with the server's token. The slots that read the server's log can't be granted either, since a log can carry stack traces and context
      * that only the host should see. The [io] slots that change the file system are on it too, since a sandbox that has to
-     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. So are the raw SQL slots, [select], [scalar] and [execute] for [data] and every dialect, since a pinned [data.connect] only picks the database the connection opens, while SQL text reaches every other database the login can, through ATTACH, cross-database names or the engine's own functions - a sandbox gets [data.read], [data.create], [data.update] and [data.delete] instead, which build their own SQL. Notice, [python.execute] is also never whitelistable, but the python
+     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. So are the raw SQL slots, [select], [scalar] and [execute] for [data] and every dialect, since a pinned [data.connect] only picks the database the connection opens, while SQL text reaches every other database the login can, through ATTACH, cross-database names or the engine's own functions - a sandbox gets [data.read], [data.create], [data.update] and [data.delete] instead, which build their own SQL. Every [mysql] and [mssql] slot is on it too, since a [table] such as 'magic.tasks' reaches another database on the same server, so a pinned connect is no boundary for them. Notice, [python.execute] is also never whitelistable, but the python
      * plugin is referenced by the backend and not by magic.library, so it can't be checked here.
      */
     public class WhitelistableTests
@@ -70,13 +70,29 @@ namespace magic.library.tests
             "log.get",
             "log.query",
             "log.timeshift",
+            "mssql.connect",
+            "mssql.create",
+            "mssql.delete",
             "mssql.execute",
             "mssql.execute-batch",
+            "mssql.read",
             "mssql.scalar",
             "mssql.select",
+            "mssql.transaction.commit",
+            "mssql.transaction.create",
+            "mssql.transaction.rollback",
+            "mssql.update",
+            "mysql.connect",
+            "mysql.create",
+            "mysql.delete",
             "mysql.execute",
+            "mysql.read",
             "mysql.scalar",
             "mysql.select",
+            "mysql.transaction.commit",
+            "mysql.transaction.create",
+            "mysql.transaction.rollback",
+            "mysql.update",
             "odbc.execute",
             "odbc.scalar",
             "odbc.select",
@@ -125,10 +141,11 @@ namespace magic.library.tests
         /*
          * The slots a [whitelist] can only name with a pin, since their argument is their security boundary and an
          * entry without a value grants them for every argument. The file and folder reading slots are on it since
-         * the path they read is their security boundary, and the [http] verbs since a URL pin is theirs.
+         * the path they read is their security boundary, the [http] verbs since a URL pin is theirs, and the database connect slots since the database is theirs.
          */
         static readonly string[] MustBePinned =
         [
+            "data.connect",
             "execute-file",
             "http.delete",
             "http.get",
@@ -149,6 +166,9 @@ namespace magic.library.tests
             "io.folder.list-recursively",
             "io.stream.open-file",
             "load-file",
+            "odbc.connect",
+            "pgsql.connect",
+            "sqlite.connect",
         ];
 
         static string[] Declaring(Func<SlotAttribute, bool> declares)

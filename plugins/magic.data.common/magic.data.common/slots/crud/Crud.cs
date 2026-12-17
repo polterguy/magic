@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using magic.data.common.contracts;
+using magic.data.common.helpers;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -77,6 +78,7 @@ namespace magic.data.common.slots.crud
             var explicitType = input.Children.FirstOrDefault(x => x.Name == "database-type");
             var databaseType = explicitType?.GetEx<string>() ?? _settings.DefaultDatabaseType;
             explicitType?.UnTie();
+            Executor.VerifyWhitelistedDatabaseType(signaler, databaseType);
 
             /*
              * The composed slot name is only exempted from the whitelist when it was built purely
