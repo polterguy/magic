@@ -19,6 +19,7 @@ namespace magic.lambda.caching
     /// </summary>
     [Slot(
         Name = "cache.try-get",
+        Whitelistable = false,
         Description = "Returns a cached value by key if it exists, or creates a new cached item and returning it",
         ValueKind = "cache-key",
         ValueDescription = "Cache key to retrieve",

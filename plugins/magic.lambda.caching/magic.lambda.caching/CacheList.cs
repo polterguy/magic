@@ -16,6 +16,7 @@ namespace magic.lambda.caching
     /// </summary>
     [Slot(
         Name = "cache.list",
+        Whitelistable = false,
         Description = "Lists cached keys matching the optional filter",
         ValueKind = "cache-key",
         ValueDescription = "Optional filter for cache keys",
