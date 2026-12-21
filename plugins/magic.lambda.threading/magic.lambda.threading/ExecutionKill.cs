@@ -14,6 +14,7 @@ namespace magic.lambda.threading
     /// </summary>
     [Slot(
         Name = "execution.kill",
+        Whitelistable = false,
         Description = "Cancels a running execution by execution ID",
         ValueKind = "execution-id",
         ValueDescription = "Execution ID to cancel",

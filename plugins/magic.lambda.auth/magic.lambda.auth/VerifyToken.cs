@@ -20,6 +20,7 @@ namespace magic.backend.slots
     /// </summary>
     [Slot(
         Name = "auth.token.verify",
+        Whitelistable = false,
         Description = "Verifies an externally created JWT token from the required [token] child node, against one or more trusted [issuer]/[issuers] supplied by the caller",
         ReturnsMode = SlotReturnsMode.Lambda,
         ReturnsKind = "jwt-claims,text,lambda-tree",

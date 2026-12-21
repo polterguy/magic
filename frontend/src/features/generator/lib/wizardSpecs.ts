@@ -14,22 +14,10 @@ export const IMAGE_OPS: { key: string; label: string }[] = [
 /*
  * Tier-2 wizard specifications. The dangerous tier (system/python/git/github/dynamic
  * slots/config write) is deliberately omitted, configuration is left out entirely
- * because it exposes secrets, and identity is read-only - never minting a ticket.
+ * because it exposes secrets, so is caching, since the one server-wide cache holds other
+ * users' chat sessions and logins, and identity is read-only - never minting a ticket.
  */
 export const TIER2_WIZARDS: Record<string, WizardSpec> = {
-  cache: {
-    label: 'Cache',
-    title: 'Caching',
-    defaults: ['read'],
-    groups: [
-      {
-        key: 'read',
-        label: 'Read',
-        slots: ['cache.get', 'cache.try-get', 'cache.list', 'cache.count'],
-      },
-      { key: 'write', label: 'Write', slots: ['cache.set', 'cache.clear'] },
-    ],
-  },
   sockets: {
     label: 'Sockets',
     title: 'Web sockets',
@@ -161,7 +149,8 @@ export const TIER2_WIZARDS: Record<string, WizardSpec> = {
   ai: {
     label: 'AI',
     title: 'AI helpers',
-    defaults: ['tokenize'],
+    // Nothing is ticked: [openai.tokenize] keeps a tokenizer per caller-supplied model name, see baseSlots.ts.
+    defaults: [],
     groups: [
       { key: 'tokenize', label: 'Tokenize', slots: ['openai.tokenize'] },
       {

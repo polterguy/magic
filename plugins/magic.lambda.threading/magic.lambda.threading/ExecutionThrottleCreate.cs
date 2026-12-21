@@ -114,6 +114,7 @@ namespace magic.lambda.threading
     /// </summary>
     [Slot(
         Name = "execution.throttle.create",
+        Whitelistable = false,
         Description = "Creates or replaces a named throttle enforced by [execution.throttle]; declaring an unchanged configuration keeps the existing throttle and its counters, while invoking the slot without arguments deletes the throttle instead",
         ValueKind = "throttle-name",
         ValueDescription = "Name of the throttle to create, replace or delete",
