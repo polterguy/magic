@@ -15,6 +15,7 @@ namespace magic.lambda.caching
     /// </summary>
     [Slot(
         Name = "cache.get",
+        Whitelistable = false,
         Description = "Returns a cached value by key",
         ValueKind = "cache-key",
         ValueDescription = "Cache key to retrieve",

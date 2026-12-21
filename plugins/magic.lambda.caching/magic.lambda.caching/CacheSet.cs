@@ -17,6 +17,7 @@ namespace magic.lambda.caching
     /// </summary>
     [Slot(
         Name = "cache.set",
+        Whitelistable = false,
         Description = "Stores a value in the in-memory cache under a key, with an optional sliding expiration",
         ValueKind = "cache-key",
         ValueDescription = "Cache key to store",

@@ -19,7 +19,7 @@ namespace magic.library.tests
      * which git reads as options, and [--upload-pack] and [--receive-pack] run a command, and the rest read or rewrite any repository the server can reach,
      * and so are the GitHub slots, which act with the server's token. The slots that read the server's log can't be granted either, since a log can carry stack traces and context
      * that only the host should see. The [io] slots that change the file system are on it too, since a sandbox that has to
-     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. So are the raw SQL slots, [select], [scalar] and [execute] for [data] and every dialect, since a pinned [data.connect] only picks the database the connection opens, while SQL text reaches every other database the login can, through ATTACH, cross-database names or the engine's own functions - a sandbox gets [data.read], [data.create], [data.update] and [data.delete] instead, which build their own SQL. Every [mysql] and [mssql] slot is on it too, since a [table] such as 'magic.tasks' reaches another database on the same server, so a pinned connect is no boundary for them. Notice, [python.execute] is also never whitelistable, but the python
+     * write a file executes a file that does, pinned by name, rather than being handed the ability itself. The same goes for every [tasks] slot, since a task is code the server runs later. So are the raw SQL slots, [select], [scalar] and [execute] for [data] and every dialect, since a pinned [data.connect] only picks the database the connection opens, while SQL text reaches every other database the login can, through ATTACH, cross-database names or the engine's own functions - a sandbox gets [data.read], [data.create], [data.update] and [data.delete] instead, which build their own SQL. Every [mysql] and [mssql] slot is on it too, since a [table] such as 'magic.tasks' reaches another database on the same server, so a pinned connect is no boundary for them. The [cache] slots are on it too, since there is one cache for the whole server, and it holds other users' AI chat sessions and logins in progress. So is [auth.token.verify], since it fetches keys from whatever issuer the caller's token names, which makes the server request any URL, and [execution.throttle.create] and [execution.kill], since they replace or delete the server's own throttles, such as the login rate limits, and cancel any execution on the server. Notice, [python.execute] is also never whitelistable, but the python
      * plugin is referenced by the backend and not by magic.library, so it can't be checked here.
      */
     public class WhitelistableTests
@@ -27,6 +27,13 @@ namespace magic.library.tests
         static readonly string[] NeverWhitelistable =
         [
             "auth.ticket.create",
+            "auth.token.verify",
+            "cache.clear",
+            "cache.count",
+            "cache.get",
+            "cache.list",
+            "cache.set",
+            "cache.try-get",
             "config.get",
             "config.load",
             "config.save",
@@ -34,6 +41,8 @@ namespace magic.library.tests
             "data.execute",
             "data.scalar",
             "data.select",
+            "execution.kill",
+            "execution.throttle.create",
             "function",
             "git.branch.list",
             "git.checkout",
