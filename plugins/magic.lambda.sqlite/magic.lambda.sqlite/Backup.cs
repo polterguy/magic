@@ -18,6 +18,7 @@ namespace magic.lambda.sqlite
     /// </summary>
     [Slot(
         Name = "sqlite.backup",
+        Whitelistable = false,
         Description = "Creates a backup of the current SQLite connection",
         ValueKind = "file-path",
         ValueDescription = "Target SQLite database filename under files/data/",
