@@ -32,7 +32,7 @@ auth.ticket.verify
 
 /*
  * Any authenticated user may list the models available to them, but only root may see, filter on
- * or sort by the columns holding secrets, since filtering or sorting on a column leaks its content
+ * or sort by the columns holding secrets or internal configuration, since filtering or sorting on a column leaks its content
  * even when it is not returned.
  */
 .secrets
@@ -42,6 +42,8 @@ auth.ticket.verify
    .:webhook_incoming_url
    .:webhook_outgoing_url
    .:lead_email
+   .:system_message
+   .:base_url
 auth.ticket.get
 .is-root:bool:false
 if

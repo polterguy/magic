@@ -3,6 +3,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,33 @@ namespace magic.endpoint.tests
             URL = "/magic/modules/foo/bar",
             Ip = IPAddress.Parse(ip),
         };
+
+        static MagicResponse SetHeader(string name, List<Node> whitelist)
+        {
+            var signaler = Common.Initialize().GetService<ISignaler>();
+            var response = new MagicResponse();
+            var node = new Node("response.headers.set");
+            node.Add(new Node(name, "application/json;,text/html"));
+            signaler.Scope("http.response", response, () =>
+                signaler.Scope("whitelist", whitelist, () =>
+                    signaler.Signal("response.headers.set", node)));
+            return response;
+        }
+
+        [Theory]
+        [InlineData("Content-Type")]
+        [InlineData("content-type")]
+        public void SandboxedCodeCannotSetContentType(string name)
+        {
+            Assert.Throws<HyperlambdaException>(() => SetHeader(name, [new Node("response.headers.set")]));
+        }
+
+        [Fact]
+        public void HeadersCanBeSet()
+        {
+            Assert.Single(SetHeader("X-Foo", [new Node("response.headers.set")]).Headers);
+            Assert.Single(SetHeader("Content-Type", null).Headers);
+        }
 
         [Fact]
         public void IpDefaultsToIpv4()
