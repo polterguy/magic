@@ -2,7 +2,9 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
+using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 using magic.node;
 using magic.node.extensions;
@@ -28,6 +30,12 @@ namespace magic.lambda.html.slots
         SignatureType = typeof(global::magic.lambda.html.signatures.Html2MarkdownSignature))]
     public class Html2Markdown : ISlot
     {
+        /*
+         * Every brace standing next to another one of its kind, which is what [strings.mixin] reads as code. Each brace is
+         * matched on its own, since escaping pairs leaves two in a row whenever their number is odd.
+         */
+        static readonly Regex _adjacentBraces = new Regex(@"(?<=\{)\{|\{(?=\{)|(?<=\})\}|\}(?=\})", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
         /// <summary>
         /// Slot implementation.
         /// </summary>
@@ -64,7 +72,8 @@ namespace magic.lambda.html.slots
                 lists);
 
             // Returning result to caller.
-            input.Value = parser.Markdown()?.Replace("{{", "\\{\\{").Replace("}}", "\\}\\}");
+            var markdown = parser.Markdown();
+            input.Value = markdown == null ? null : _adjacentBraces.Replace(markdown, "\\$0");
         }
     }
 }

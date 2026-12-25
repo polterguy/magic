@@ -237,7 +237,7 @@ slots.create:magic.ai.get-context
                .lambda
                   strings.concat
                      .:@"
-select f.rank as distance, f.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cached
+select f.rank as distance, f.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cached, ts.executable
    from ml_training_snippets_fts(@query) as f
    inner join ml_training_snippets ts on ts.id = f.rowid
    where ts.type = @type"
@@ -290,7 +290,7 @@ with fts as (
       from (select id, r from fts where score / best >= @rthreshold union all select id, r from vss)
      group by id
 )
-select rrf.score as distance, ts.id, ts.prompt, ts.completion, ts.uri, ts.cached
+select rrf.score as distance, ts.id, ts.prompt, ts.completion, ts.uri, ts.cached, ts.executable
   from rrf
   inner join ml_training_snippets ts on ts.id = rrf.id
  order by rrf.score desc limit 25"
@@ -308,7 +308,7 @@ select rrf.score as distance, ts.id, ts.prompt, ts.completion, ts.uri, ts.cached
          // Semantic retrieval - cosine distance over embeddings, as always.
          strings.concat
             .:@"
-select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cached
+select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cached, ts.executable
 	from vector_full_scan_stream('ml_training_snippets', 'embeddings', vector_as_f32(@embedding)) as vss
     	inner join ml_training_snippets ts on ts.id = vss.rowid
    where
@@ -335,12 +335,29 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
          format:"ss\\.fff"
 
    /*
+    * Snippets also come from crawled websites, imported files and users without root access, so
+    * the {{ }} code of a snippet is only executed if root has flagged the snippet as [executable].
+    * The code of every other snippet is stripped.
+    */
+   .strip:bool:true
+   if
+      and
+         exists:x:@.scan/0
+         eq
+            convert:x:@.scan/0/*/executable
+               type:int
+            .:int:1
+      .lambda
+         set-value:x:@.strip
+            .:bool:false
+
+   /*
     * Checking if first snippet is cached, at which point we return ONLY that snippet.
     *
     * This allows you to have responses that are statically cached, yet still
     * dependent upon semantic AI search towards your training snippets.
     *
-    * Noticed, caches snippets are executed as mixins if they are the first match.
+    * Notice, cached snippets are executed as mixins if they are the first match and [executable].
     */
    if
       and
@@ -357,6 +374,7 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
          set-value:x:@.scan/0/*/completion
             strings.mixin:x:@.scan/0/*/completion
                prompt:x:@.arguments/*/prompt
+               strip:x:@.strip
          unwrap:x:+/*
          return
             cached:x:@.scan/0/*/completion
@@ -375,11 +393,12 @@ select vss.distance, vss.rowid as id, ts.prompt, ts.completion, ts.uri, ts.cache
             .:"{{"
       .lambda
 
-         // Executing mixin on the first snippet if snippet contains mixin Hyperlambda.
+         // Executing, or stripping, mixin Hyperlambda in the first snippet.
          unwrap:x:+/*/*
          set-value:x:@.scan/0/*/completion
             strings.mixin:x:@.scan/0/*/completion
                prompt:x:@.arguments/*/prompt
+               strip:x:@.strip
 
    /*
     * Used to hold the referenced snippets used to create our context.

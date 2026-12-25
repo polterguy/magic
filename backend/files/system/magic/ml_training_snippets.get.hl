@@ -93,6 +93,7 @@ data.connect:[generic|magic]
          ml_training_snippets.embeddings
             as:embedding_vss
          ml_training_snippets.cached
+         ml_training_snippets.executable
          ml_training_snippets.meta
       where
          and

@@ -773,6 +773,8 @@ export interface MlSnippet {
   filename?: string | null;
   meta?: string | null;
   cached?: number | null;
+  // Whether the {{ }} Hyperlambda in the completion is executed, 1 or 0.
+  executable?: number;
   pushed?: number;
   embedding_vss?: unknown;
   // Only on vector search results: how far the snippet is from the search text.

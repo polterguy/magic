@@ -199,6 +199,24 @@ namespace magic.lambda.html.tests
             Assert.Contains("\\{\\{name\\}\\}", Markdown("<p>Hello {{name}}</p>"));
         }
 
+        [Theory]
+        [InlineData("{{{name}}}")]
+        [InlineData("{{{{name}}}}")]
+        [InlineData("{{{{{name}}}}}")]
+        public void AnyNumberOfCurlyBracesIsEscaped(string text)
+        {
+            var markdown = Markdown("<p>Hello " + text + "</p><pre><code>" + text + "</code></pre>");
+            Assert.Contains("name", markdown);
+            Assert.DoesNotContain("{{", markdown);
+            Assert.DoesNotContain("}}", markdown);
+        }
+
+        [Fact]
+        public void SingleCurlyBracesAreKept()
+        {
+            Assert.Contains("a {name} b", Markdown("<p>a {name} b</p>"));
+        }
+
         #endregion
 
         #region [ -- Code -- ]
