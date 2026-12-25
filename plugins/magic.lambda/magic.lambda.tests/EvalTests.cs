@@ -435,6 +435,25 @@ context:foo
         }
 
         [Fact]
+        public void EndlessRecursion_Throws()
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.recurse
+   eval:x:@.recurse
+eval:x:@.recurse
+"));
+            Assert.Contains("Maximum execution depth", exception.Message);
+        }
+
+        [Fact]
+        public void ExecutionDepth_CountsNestedBlocksOnly()
+        {
+            // More blocks than the maximum depth, but after each other, and not inside of each other.
+            var lambda = Common.Evaluate(string.Concat(Enumerable.Repeat("eval\n   foo\n", 1100)));
+            Assert.Equal("OK", lambda.Children.Last().Children.First().Value);
+        }
+
+        [Fact]
         public void EvalWhitelist_BareInvocation_Throws()
         {
             // Invoking a pinned slot without a value used to crash with a NullReferenceException

@@ -6,6 +6,7 @@ Security release
 
 * An unfiltered `sockets.signal` (no `roles`, `users`, `groups` or `clients`) no longer reaches every connected socket. It reaches only sockets connected with `/sockets?channel=<channel>`. Custom clients listening to such channels must add the `channel` query parameter to their socket URL. Signals using `roles`, `users`, `groups` or `clients` are unchanged
 * Hyperlambda between `{{` and `}}` in a training snippet is only executed if root has turned on _"Execute code in this snippet"_ for it. It is off for every existing snippet, so turn it on for the ones you wrote that rely on it
+* Hyperlambda now fails with an error if more than 1,024 blocks execute inside of each other, or more than 256 expressions are evaluated inside of each other, instead of crashing the server. Code recursing deeper than this must be changed to use a loop
 
 
 ----

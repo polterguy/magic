@@ -34,61 +34,101 @@ namespace magic.lambda.eval
         /// <param name="signaler">Signaler used to signal</param>
         /// <param name="input">Parameters passed from signaler</param>
         /// <returns>An awaiatble task.</returns>
-        public async Task SignalAsync(ISignaler signaler, Node input)
+        public Task SignalAsync(ISignaler signaler, Node input)
         {
-            signaler.ThrowIfCancelled();
-
-            // Storing termination node, to check if we should terminate early for some reasons.
-            var terminate = signaler.Peek<Node>("slots.result");
-
             /*
-             * Debug recorder, if any, retrieved once for the entire block instead of once per statement.
-             * Null unless [system.debug] is currently executing this lambda, at which point every
-             * invocation below is recorded together with the state of the entire lambda afterwards.
-             *
-             * Notice, the stack object is deliberately named with a leading dot, since that is the
-             * convention for context objects Hyperlambda itself must not be able to reach.
+             * The depth lives on the stack of the signaler, such that a thread or a scheduled task, having its
+             * own signaler, starts from zero, and does not inherit the depth of whatever created it.
              */
-            var recording = signaler.Peek<Node>(".debug.recorder");
-
-            // Evaluating "scope".
-            foreach (var idx in GetNodes(input))
-            {
-                signaler.ThrowIfCancelled();
-
-                // Invoking signal.
-                if (recording == null)
-                {
-                    await signaler.SignalAsync(idx.Name, idx);
-                }
-                else
-                {
-                    /*
-                     * Recording in a finally block, such that the statement that throws is the last
-                     * one in the recording - which is the entire point of recording an execution
-                     * that failed.
-                     */
-                    var timer = Stopwatch.StartNew();
-                    try
-                    {
-                        await signaler.SignalAsync(idx.Name, idx);
-                    }
-                    finally
-                    {
-                        timer.Stop();
-                        Record(recording, idx, timer.ElapsedMilliseconds);
-                    }
-                }
-
-                signaler.ThrowIfCancelled();
-
-                // Checking if execution for some reasons was terminated.
-                if (terminate != null && (terminate.Value != null || terminate.Children.Any()))
-                    return;
-            }
+            var depth = signaler.Peek<Depth>(".eval.depth");
+            if (depth != null)
+                return EvaluateAsync(signaler, input, depth);
+            depth = new Depth();
+            return signaler.ScopeAsync(".eval.depth", depth, () => EvaluateAsync(signaler, input, depth));
         }
 
         #region [ -- Private helper methods -- ]
+
+        /*
+         * Maximum number of blocks executing inside of each other. A stack overflow cannot be caught, but
+         * terminates the entire process, hence code nested or recursing too deeply must be stopped before it.
+         */
+        const int MaxDepth = 1024;
+
+        /*
+         * Number of blocks currently executing inside of each other.
+         */
+        sealed class Depth
+        {
+            public int Value { get; set; }
+        }
+
+        /*
+         * Executes the statements of the specified block.
+         */
+        static async Task EvaluateAsync(ISignaler signaler, Node input, Depth depth)
+        {
+            if (depth.Value == MaxDepth)
+                throw new HyperlambdaException($"Maximum execution depth of {MaxDepth} exceeded");
+            depth.Value++;
+            try
+            {
+                signaler.ThrowIfCancelled();
+
+                // Storing termination node, to check if we should terminate early for some reasons.
+                var terminate = signaler.Peek<Node>("slots.result");
+
+                /*
+                 * Debug recorder, if any, retrieved once for the entire block instead of once per statement.
+                 * Null unless [system.debug] is currently executing this lambda, at which point every
+                 * invocation below is recorded together with the state of the entire lambda afterwards.
+                 *
+                 * Notice, the stack object is deliberately named with a leading dot, since that is the
+                 * convention for context objects Hyperlambda itself must not be able to reach.
+                 */
+                var recording = signaler.Peek<Node>(".debug.recorder");
+
+                // Evaluating "scope".
+                foreach (var idx in GetNodes(input))
+                {
+                    signaler.ThrowIfCancelled();
+
+                    // Invoking signal.
+                    if (recording == null)
+                    {
+                        await signaler.SignalAsync(idx.Name, idx);
+                    }
+                    else
+                    {
+                        /*
+                         * Recording in a finally block, such that the statement that throws is the last
+                         * one in the recording - which is the entire point of recording an execution
+                         * that failed.
+                         */
+                        var timer = Stopwatch.StartNew();
+                        try
+                        {
+                            await signaler.SignalAsync(idx.Name, idx);
+                        }
+                        finally
+                        {
+                            timer.Stop();
+                            Record(recording, idx, timer.ElapsedMilliseconds);
+                        }
+                    }
+
+                    signaler.ThrowIfCancelled();
+
+                    // Checking if execution for some reasons was terminated.
+                    if (terminate != null && (terminate.Value != null || terminate.Children.Any()))
+                        return;
+                }
+            }
+            finally
+            {
+                depth.Value--;
+            }
+        }
 
         /*
          * Maximum number of statements one recording will hold, preventing a runaway loop from

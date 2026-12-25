@@ -1241,7 +1241,13 @@
 
       // Creating message wrapper.
       const el = document.createElement('div');
-      el.innerHTML = msg;
+
+      // What the user wrote is text and never HTML, since a link to the page can supply it through [ainiro_prompt].
+      if (cls === 'ainiro_human') {
+        el.textContent = msg;
+      } else {
+        el.innerHTML = msg;
+      }
       if (animate) {
         cls += ' ainiro_just_added';
         setTimeout(() => {
