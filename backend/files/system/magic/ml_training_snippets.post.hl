@@ -8,6 +8,7 @@
    meta:string
    type:string
    cached:int
+   executable:int
 .type:crud-create
 
 // Verifying user is authorized to access endpoint.

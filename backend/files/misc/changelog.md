@@ -5,6 +5,7 @@
 Security release
 
 * An unfiltered `sockets.signal` (no `roles`, `users`, `groups` or `clients`) no longer reaches every connected socket. It reaches only sockets connected with `/sockets?channel=<channel>`. Custom clients listening to such channels must add the `channel` query parameter to their socket URL. Signals using `roles`, `users`, `groups` or `clients` are unchanged
+* Hyperlambda between `{{` and `}}` in a training snippet is only executed if root has turned on _"Execute code in this snippet"_ for it. It is off for every existing snippet, so turn it on for the ones you wrote that rely on it
 
 
 ----

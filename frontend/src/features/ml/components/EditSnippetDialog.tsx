@@ -25,6 +25,7 @@ export default function EditSnippetDialog(
 ) {
   const [prompt, setPrompt] = useState<string>(props.existing?.prompt ?? '');
   const [completion, setCompletion] = useState<string>(props.existing?.completion ?? '');
+  const [executable, setExecutable] = useState(props.existing?.executable === 1);
   const [completionEditId, bumpCompletionEditId] = useEditToken();
   const [busy, setBusy] = useState(false);
 
@@ -94,6 +95,7 @@ export default function EditSnippetDialog(
           prompt,
           completion,
           type: props.type,
+          executable: executable ? 1 : 0,
         });
 
         if (wasEmbedded) {
@@ -116,7 +118,14 @@ export default function EditSnippetDialog(
           showToast('Snippet saved');
         }
       } else {
-        await mlSnippetCreate({ prompt, completion, type: props.type, meta: null, uri: null });
+        await mlSnippetCreate({
+          prompt,
+          completion,
+          type: props.type,
+          meta: null,
+          uri: null,
+          executable: executable ? 1 : 0,
+        });
         showToast('Snippet saved');
       }
       props.onSaved();
@@ -179,6 +188,14 @@ export default function EditSnippetDialog(
             style={{ marginTop: 8 }}
           />
         </div>
+        <label title="Runs the Hyperlambda between {{ and }} with full access to the server when a question matches this snippet. Only turn it on for code you trust.">
+          <input
+            type="checkbox"
+            checked={executable}
+            onChange={e => setExecutable(e.target.checked)}
+          />{' '}
+          Execute code in this snippet
+        </label>
       </div>
     </Modal>
   );

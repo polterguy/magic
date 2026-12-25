@@ -86,6 +86,7 @@ describe('EditSnippetDialog creating', () => {
       type: 'support',
       meta: null,
       uri: null,
+      executable: 0,
     });
     expect(mlApi.mlSnippetUpdate).not.toHaveBeenCalled();
     expect(toasts.at(-1)).toMatchObject({ text: 'Snippet saved', isError: false });
@@ -133,9 +134,36 @@ describe('EditSnippetDialog editing', () => {
       prompt: 'How do I reset?',
       completion: 'Press the button. Twice.',
       type: 'support',
+      executable: 0,
     });
     expect(mlApi.vectoriseSnippet).not.toHaveBeenCalled();
     expect(toasts.at(-1)).toMatchObject({ text: 'Snippet saved' });
+  });
+
+  it('only lets a snippet execute code when that is turned on', async () => {
+    renderDialog(EXISTING);
+    const execute = screen.getByLabelText('Execute code in this snippet');
+    expect(execute).not.toBeChecked();
+    await userEvent.click(execute);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mlApi.mlSnippetUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7, executable: 1 }),
+      ),
+    );
+  });
+
+  it('shows that a snippet already executes code, and can turn it off', async () => {
+    renderDialog({ ...EXISTING, executable: 1 });
+    const execute = screen.getByLabelText('Execute code in this snippet');
+    expect(execute).toBeChecked();
+    await userEvent.click(execute);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mlApi.mlSnippetUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7, executable: 0 }),
+      ),
+    );
   });
 
   it('re-vectorises a snippet that had an embedding', async () => {

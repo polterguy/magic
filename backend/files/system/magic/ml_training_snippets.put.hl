@@ -9,6 +9,7 @@
    type:string
    pushed:long
    cached:int
+   executable:int
 .type:crud-update
 
 // Sanity checking invocation, making sure primary key(s) are specified.
