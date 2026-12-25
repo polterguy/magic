@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-21T11:49:26Z",
- "commit": "f7ed89c68daff19ee582c74ce8d14d8d49bca897",
+ "generated": "2026-12-25T06:26:34Z",
+ "commit": "53d16af8f55691e5b28910ea25eb7d7a2a4e4035",
  "open": {
   "critical": 0,
-  "high": 1,
+  "high": 2,
   "moderate": 0,
   "low": 0
  },
- "open-count": 1,
+ "open-count": 2,
  "suppressed": {
   "critical": 0,
   "high": 0,
@@ -15,8 +15,19 @@
   "low": 0
  },
  "suppressed-count": 0,
- "findings-count": 1,
+ "findings-count": 2,
  "findings": [
+  {
+   "ecosystem": "npm",
+   "package": "es-toolkit",
+   "version": ">=1.26.0 <1.53.1",
+   "severity": "high",
+   "advisory": "https://github.com/advisories/GHSA-mc5p-3gj7-h877",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
   {
    "ecosystem": "nuget",
    "package": "Microsoft.Bcl.Cryptography",
