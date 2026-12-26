@@ -11,6 +11,7 @@ Security release
 * The chatbot wizard's landing page now shows the copied website inside of a sandboxed frame. Pages created before this still contain the website's own scripts, so delete them from `/etc/www/`, or create them again
 * Importing an OpenAPI specification fails if a parameter or form field has a name that is not safe to use in code
 * Only root can read `system_message` and `base_url` from `ml_types`
+* The dashboard asks before a link connects it to a backend you have not signed in to before
 
 
 ----
