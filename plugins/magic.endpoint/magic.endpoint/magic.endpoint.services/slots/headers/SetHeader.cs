@@ -2,6 +2,8 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
+using System;
+using System.Collections.Generic;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -28,8 +30,13 @@ namespace magic.endpoint.services.slots.headers
         public void Signal(ISignaler signaler, Node input)
         {
             var response = signaler.Peek<MagicResponse>("http.response");
+
+            // Sandboxed code might be supplied by anyone, and must not decide that its result is HTML executing in our origin.
+            var sandboxed = signaler.Peek<List<Node>>("whitelist") != null;
             foreach (var idx in input.Children)
             {
+                if (sandboxed && idx.Name.Trim().Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                    throw new HyperlambdaException("Sandboxed code is not allowed to set the Content-Type header");
                 response.Headers[idx.Name] = idx.GetEx<string>();
             }
         }

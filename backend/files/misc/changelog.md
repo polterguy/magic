@@ -6,6 +6,12 @@ Security release
 
 * An unfiltered `sockets.signal` (no `roles`, `users`, `groups` or `clients`) no longer reaches every connected socket. It reaches only sockets connected with `/sockets?channel=<channel>`. Custom clients listening to such channels must add the `channel` query parameter to their socket URL. Signals using `roles`, `users`, `groups` or `clients` are unchanged
 * Hyperlambda between `{{` and `}}` in a training snippet is only executed if root has turned on _"Execute code in this snippet"_ for it. It is off for every existing snippet, so turn it on for the ones you wrote that rely on it
+* Hyperlambda now fails with an error if more than 1,024 blocks execute inside of each other, or more than 256 expressions are evaluated inside of each other, instead of crashing the server. Code recursing deeper than this must be changed to use a loop
+* Code executing inside of a `whitelist` can no longer set the `Content-Type` response header
+* The chatbot wizard's landing page now shows the copied website inside of a sandboxed frame. Pages created before this still contain the website's own scripts, so delete them from `/etc/www/`, or create them again
+* Importing an OpenAPI specification fails if a parameter or form field has a name that is not safe to use in code
+* Only root can read `system_message` and `base_url` from `ml_types`
+* The dashboard asks before a link connects it to a backend you have not signed in to before
 
 
 ----

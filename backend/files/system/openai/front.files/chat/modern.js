@@ -1192,7 +1192,7 @@
             switch (res[idx].role) {
 
               case 'user':
-                this.addMessage(res[idx].content, 'ainiro_human');
+                this.addUserMessage(res[idx].content);
                 break;
 
               case 'assistant':
@@ -1234,14 +1234,32 @@
     },
 
     /*
-     * Adds the specified message with the specified CSS class, and optionally
-     * creates an animation to animate element into view.
+     * Adds the specified HTML message with the specified CSS class.
      */
     addMessage: function(msg, cls, animate = true) {
 
-      // Creating message wrapper.
       const el = document.createElement('div');
       el.innerHTML = msg;
+      this.appendMessage(el, cls, animate);
+    },
+
+    /*
+     * Adds what the user wrote, which is text and never HTML, since a link to
+     * the page can supply it through [ainiro_prompt].
+     */
+    addUserMessage: function(msg) {
+
+      const el = document.createElement('div');
+      el.textContent = msg;
+      this.appendMessage(el, 'ainiro_human', true);
+    },
+
+    /*
+     * Appends the specified message element with the specified CSS class, and
+     * optionally creates an animation to animate element into view.
+     */
+    appendMessage: function(el, cls, animate) {
+
       if (animate) {
         cls += ' ainiro_just_added';
         setTimeout(() => {
@@ -1296,7 +1314,7 @@
       }
 
       // Adding query to surface.
-      this.addMessage(txtEl.value, 'ainiro_human');
+      this.addUserMessage(txtEl.value);
 
       // Common function to invoke once CAPTCHA has been resolved.
       const functor = (token) => {
