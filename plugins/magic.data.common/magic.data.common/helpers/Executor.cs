@@ -27,8 +27,11 @@ namespace magic.data.common.helpers
         const string DatabasePlaceholder = "{database}";
         const string MagicDatabase = "magic";
 
-        // A database name is a name, never a path and never a connection string.
-        readonly static Regex _legalDatabaseName = new Regex("^[a-zA-Z0-9_-]+$", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+        /*
+         * A database name is a name, never a path and never a connection string. It ends with \z, since $ also matches
+         * before a trailing line break, which PostgreSQL's connection string parser then removes from the name.
+         */
+        readonly static Regex _legalDatabaseName = new Regex(@"^[a-zA-Z0-9_-]+\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
         /*
          * Verifies the specified database name is a NAME and not a path or a connection string.
          *
