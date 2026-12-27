@@ -13,6 +13,12 @@ namespace magic.node.extensions
     /// </summary>
     public class Iterator
     {
+        /*
+         * Upper bound on the nesting '**' and '!' descend into, since a slot that adds nodes below the ones it is
+         * currently iterating would otherwise descend forever, until the stack overflows and terminates the process.
+         */
+        const int MaxDepth = 1024;
+
         readonly Func<Node, IEnumerable<Node>, IEnumerable<Node>> _evaluate;
 
         /*
@@ -339,14 +345,7 @@ namespace magic.node.extensions
          */
         static IEnumerable<Node> AllDescendants(IEnumerable<Node> input)
         {
-            foreach (var idx in input)
-            {
-                yield return idx;
-                foreach (var idxInner in AllDescendants(idx.Children))
-                {
-                    yield return idxInner;
-                }
-            }
+            return AllDescendants(input, null);
         }
 
         /*
@@ -354,12 +353,35 @@ namespace magic.node.extensions
          */
         static IEnumerable<Node> AllDescendants(IEnumerable<Node> input, string exceptName)
         {
+            // Not returned directly, since the result can be enumerated several times, and each needs its own set of nodes.
+            foreach (var idx in AllDescendants(input, exceptName, new HashSet<Node>(), 0))
+            {
+                yield return idx;
+            }
+        }
+
+        /*
+         * Common implementation of '**' and '!', where no name implies nothing is excluded.
+         *
+         * Every node is returned once, even if it is below several of the input nodes, since the number of duplicates
+         * otherwise multiplies for each of these iterators an expression contains. A node we have already seen has also
+         * had its descendants returned, so there is no need to walk them again.
+         */
+        static IEnumerable<Node> AllDescendants(
+            IEnumerable<Node> input,
+            string exceptName,
+            HashSet<Node> visited,
+            int depth)
+        {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply");
+
             foreach (var idx in input)
             {
-                if (idx.Name != exceptName)
+                if ((exceptName == null || idx.Name != exceptName) && visited.Add(idx))
                 {
                     yield return idx;
-                    foreach (var idxInner in AllDescendants(idx.Children, exceptName))
+                    foreach (var idxInner in AllDescendants(idx.Children, exceptName, visited, depth + 1))
                     {
                         yield return idxInner;
                     }
@@ -372,19 +394,15 @@ namespace magic.node.extensions
          */
         static IEnumerable<Node> AllAncestors(IEnumerable<Node> input)
         {
+            // Once we reach a node we have already returned, everything above it has been returned too.
+            var visited = new HashSet<Node>();
             foreach (var idx in input)
             {
-                var cur = idx;
-                while (cur != null)
+                var cur = idx.Previous ?? idx.Parent;
+                while (cur != null && visited.Add(cur))
                 {
-                    while (cur.Previous != null)
-                    {
-                        cur = cur.Previous;
-                        yield return cur;
-                    }
-                    cur = cur.Parent;
-                    if (cur != null)
-                        yield return cur;
+                    yield return cur;
+                    cur = cur.Previous ?? cur.Parent;
                 }
             }
         }

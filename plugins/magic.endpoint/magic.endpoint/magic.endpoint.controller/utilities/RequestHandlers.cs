@@ -38,6 +38,8 @@ namespace magic.endpoint.controller.utilities
              */
             var args = new Node("");
             var length = request.ContentLength;
+            if (length > MaxJsonBody)
+                throw TooLarge();
             if (length.HasValue && length.Value > 0 && length.Value <= MaxBufferedBody)
             {
                 var buffer = ArrayPool<byte>.Shared.Rent((int)length.Value);
@@ -55,7 +57,15 @@ namespace magic.endpoint.controller.utilities
             {
                 using (var buffer = new MemoryStream())
                 {
-                    await request.Body.CopyToAsync(buffer);
+                    // The client might not have told us how long the body is, so we have to count as we read it.
+                    var chunk = new byte[81920];
+                    int read;
+                    while ((read = await request.Body.ReadAsync(chunk)) > 0)
+                    {
+                        if (buffer.Length + read > MaxJsonBody)
+                            throw TooLarge();
+                        await buffer.WriteAsync(chunk.AsMemory(0, read));
+                    }
                     ParseJson(args, new ReadOnlySpan<byte>(buffer.GetBuffer(), 0, (int)buffer.Length), encoding);
                 }
             }
@@ -100,9 +110,21 @@ namespace magic.endpoint.controller.utilities
         #region [ -- Private helper methods -- ]
 
         /*
-         * Returns encoding of HTTP request to caller in string format.
+         * Maximum size of a body we read into a pooled buffer.
          */
         const int MaxBufferedBody = 1024 * 1024;
+
+        /*
+         * Limits for JSON bodies, which are parsed before we know who the caller is, and are kept in memory.
+         * Files are sent as multipart instead, which has no other limit than the one of the web server.
+         */
+        const int MaxJsonBody = 32 * 1024 * 1024;
+        const int MaxJsonValues = 1_000_000;
+
+        static HyperlambdaException TooLarge()
+        {
+            return new HyperlambdaException($"JSON cannot be larger than {MaxJsonBody / 1024 / 1024} MB", true, 413);
+        }
 
         /*
          * Parses JSON in the specified encoding into the specified node.
@@ -110,11 +132,14 @@ namespace magic.endpoint.controller.utilities
         static void ParseJson(Node args, ReadOnlySpan<byte> content, Encoding encoding)
         {
             if (encoding.CodePage == 65001)
-                NodeJson.FromUtf8(args, content, false);
+                NodeJson.FromUtf8(args, content, false, maxValues: MaxJsonValues);
             else
-                NodeJson.FromUtf8(args, Encoding.UTF8.GetBytes(encoding.GetString(content)), false);
+                NodeJson.FromUtf8(args, Encoding.UTF8.GetBytes(encoding.GetString(content)), false, maxValues: MaxJsonValues);
         }
 
+        /*
+         * Returns encoding of HTTP request to caller in string format.
+         */
         static string GetEncoding(HttpRequest request)
         {
             return request.ContentType?

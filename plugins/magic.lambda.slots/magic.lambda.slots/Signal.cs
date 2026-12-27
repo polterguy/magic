@@ -62,7 +62,7 @@ namespace magic.lambda.slots
         {
             // Checking if invocation's name is [execute] at which point we forward evaluate all descendant nodes.
             if (input.Name == "execute")
-                Expression.Unwrap(GetDescendants(input), true);
+                Expression.UnwrapDescendants(input);
 
             /*
              * Retrieving lambda of slot. Notice, this must happen before we push [whitelist] as null below,
@@ -91,23 +91,6 @@ namespace magic.lambda.slots
         }
 
         #region [ -- Private helper methods -- ]
-
-        /*
-         * Helper method used when unwrapping nodes.
-         */
-        static IEnumerable<Node> GetDescendants(Node input)
-        {
-            if (!input.Children.Any())
-                yield break;
-            foreach (var idx in input.Children)
-            {
-                yield return idx;
-                foreach (var idxInner in GetDescendants(idx))
-                {
-                    yield return idxInner;
-                }
-            }
-        }
 
         /*
          * Returns the lambda execution object for the slot.

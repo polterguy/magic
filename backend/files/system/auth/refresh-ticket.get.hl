@@ -6,11 +6,58 @@
 auth.ticket.verify
 
 /*
- * Invokes [auth.ticket.refresh] that does the heavy lifting, and creates our JWT token,
- * making sure we return that token to caller.
+ * Reading the roles the user has now, since the roles in the token are the ones the user had when it
+ * was created. A user that no longer exists cannot refresh a token.
  */
-auth.ticket.refresh
+auth.ticket.get
+.roles
+data.connect:[generic|magic]
+   data.read
+      table:users
+      columns
+         username
+      where
+         and
+            username.eq:x:@auth.ticket.get
+   if
+      not-exists:x:@data.read/*
+      .lambda
+
+         // The user has been deleted.
+         throw:Access denied
+            status:int:401
+            public:bool:true
+   data.read
+      table:users_roles
+      columns
+         role
+      where
+         and
+            user.eq:x:@auth.ticket.get
+
+   /*
+    * Keeping the roles of the token that the user still has. A token never gains roles by being refreshed,
+    * since a token can have been created with fewer roles than its user has, and on purpose.
+    */
+   for-each:x:@data.read/*/*/role
+      if
+         exists:x:@auth.ticket.get/*/roles/*/={@.dp/#}
+         .lambda
+            unwrap:x:+/*/*
+            add:x:@.roles
+               .
+                  .:x:@.dp/#
+
+// Creating our new JWT token, with the same claims as the old one.
+add:x:./*/auth.ticket.create/*/roles
+   get-nodes:x:@.roles/*
+add:x:./*/auth.ticket.create/*/claims
+   get-nodes:x:@auth.ticket.get/*/claims/*
+auth.ticket.create
+   username:x:@auth.ticket.get
+   roles
+   claims
 
 // Returns the authentication JWT ticket created above to caller.
 yield
-   ticket:x:@auth.ticket.refresh
+   ticket:x:@auth.ticket.create

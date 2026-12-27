@@ -1902,12 +1902,34 @@ semaphore:crudifier
                      .:.
                remove-nodes:x:@.escaped-table/*
 
+               // The columns the endpoint returns, which are the same as the read endpoint returns.
+               .escaped-columns
+               for-each:x:@.arguments/*/args/*/columns/*/*/name
+                  if
+                     not-exists:x:@.dp/#/./*/locked
+                     .lambda
+                        strings.concat
+                           get-value:x:@.escape
+                           strings.replace:x:@.dp/#
+                              get-value:x:@.escape
+                              get-value:x:@.escape-doubled
+                           get-value:x:@.escape
+                        unwrap:x:+/*/*
+                        add:x:@.escaped-columns
+                           .
+                              .:x:@strings.concat
+               set-value:x:@.escaped-columns
+                  strings.join:x:@.escaped-columns/*
+                     .:", "
+               remove-nodes:x:@.escaped-columns/*
+
                unwrap:x:+/*
                apply:x:@hyper2lambda
                   database-type:x:@.arguments/*/databaseType
                   database:x:@.arguments/*/database
                   table:x:@.arguments/*/table
                   escaped-table:x:@.escaped-table
+                  escaped-columns:x:@.escaped-columns
 
                /*
                 * Applying the caller's cross-cutting options to the search endpoint, exactly as they

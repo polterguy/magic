@@ -283,5 +283,31 @@ namespace magic.endpoint.tests
             Assert.Contains("samesite=strict", cookies, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("httponly", cookies, StringComparison.OrdinalIgnoreCase);
         }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task HugeJson_IsRefused(bool withLength)
+        {
+            Body(_context.Request, "\"" + new string('x', 33 * 1024 * 1024) + "\"", "application/json", withLength);
+            var ex = await Assert.ThrowsAsync<HyperlambdaException>(() => Run("POST"));
+            Assert.Equal(413, ex.Status);
+        }
+
+        [Fact]
+        public async Task JsonWithTooManyValues_IsRefused()
+        {
+            Body(_context.Request, "[" + string.Join(',', Enumerable.Repeat("0", 1_000_001)) + "]", "application/json");
+            var ex = await Assert.ThrowsAsync<HyperlambdaException>(() => Run("POST"));
+            Assert.Equal(413, ex.Status);
+        }
+
+        [Fact]
+        public async Task LargeJsonWithFewValues_IsAccepted()
+        {
+            Body(_context.Request, "{\"foo\":\"" + new string(',', 10 * 1024 * 1024) + "\"}", "application/json");
+            await Run("POST");
+            Assert.Equal(10 * 1024 * 1024, _captured.Payload.Children.First().Get<string>().Length);
+        }
     }
 }

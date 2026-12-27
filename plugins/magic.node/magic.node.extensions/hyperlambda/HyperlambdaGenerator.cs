@@ -23,15 +23,32 @@ namespace magic.node.extensions.hyperlambda
         /// <returns>Hyperlambda representing the specified list of nodes</returns>
         public static string GetHyperlambda(IEnumerable<Node> nodes, bool comments = false)
         {
-            var result = new StringBuilder();
-            GetHyper(result, nodes, 0, comments);
-            return result.ToString();
+            return GetHyperlambda(nodes, comments, 0);
         }
 
         #region [ -- Private helper methods -- ]
 
         // Upper bound on nesting depth, guarding against a stack overflow from a maliciously deep lambda.
         const int MaxDepth = 256;
+
+        /*
+         * Upper bound on how many nodes can be the value of each other. A node can be its own value, and each level
+         * escapes the text of the levels below it once more, which doubles its size.
+         */
+        const int MaxValueDepth = 16;
+
+        /*
+         * Implementation of the above, where valueDepth is the number of nodes we're currently serializing the value of.
+         */
+        static string GetHyperlambda(IEnumerable<Node> nodes, bool comments, int valueDepth)
+        {
+            if (valueDepth > MaxValueDepth)
+                throw new HyperlambdaException("Nodes are nested too deeply as the values of each other");
+
+            var result = new StringBuilder();
+            GetHyper(result, nodes, 0, comments, valueDepth);
+            return result.ToString();
+        }
 
         /*
          * Creates Hyperlambda for the specified level for the given nodes and appends
@@ -41,7 +58,8 @@ namespace magic.node.extensions.hyperlambda
             StringBuilder builder,
             IEnumerable<Node> nodes,
             int level,
-            bool comments)
+            bool comments,
+            int valueDepth)
         {
             if (level > MaxDepth)
                 throw new HyperlambdaException("Lambda is nested too deeply");
@@ -55,11 +73,11 @@ namespace magic.node.extensions.hyperlambda
                  * comment into the StringBuilder.
                  */
                 if (AppendName(builder, idx, idx.Name, comments, level))
-                    AppendValue(builder, idx); // Serializing value into builder, if any.
+                    AppendValue(builder, idx, valueDepth); // Serializing value into builder, if any.
 
                 // Adding Carriage Return, and serializing children, if any.
                 builder.Append("\r\n");
-                GetHyper(builder, idx.Children, level + 1, comments);
+                GetHyper(builder, idx.Children, level + 1, comments, valueDepth);
             }
         }
 
@@ -161,12 +179,14 @@ namespace magic.node.extensions.hyperlambda
         /*
          * Appends the value for the specified node into the specified StringBuilder.
          */
-        static void AppendValue(StringBuilder builder, Node node)
+        static void AppendValue(StringBuilder builder, Node node, int valueDepth)
         {
             if (node.Value != null)
             {
                 // Converting type to string.
-                var value = Converter.ToString(node.Value);
+                var value = node.Value is Node nested ?
+                    ("node", GetHyperlambda(nested.Children, false, valueDepth + 1)) :
+                    Converter.ToString(node.Value);
                 builder.Append(':');
 
                 // Checking if we need to provide an explicit type declaration.

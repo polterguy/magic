@@ -87,35 +87,49 @@ slots.create:magic.ai.chat
                   role:system
                   content:x:@.tmp_system
 
-   // Then adding context ml_requests belonging to user to [.session]
-   data.connect:[generic|magic]
+   /*
+    * Then adding context ml_requests belonging to user to [.session].
+    *
+    * An anonymous visitor's user_id starts with "u_" and is random, while a real user's user_id is their
+    * username, so only the user themselves can have a chat that knows their answers.
+    */
+   if
+      and
+         not-null:x:@.arguments/*/user_id
+         or
+            eq:x:@.arguments/*/user_id
+               auth.ticket.get
+            strings.starts-with:x:@.arguments/*/user_id
+               .:u_
+      .lambda
+         data.connect:[generic|magic]
 
-      // Selecting context requests from database.
-      data.select:@"
+            // Selecting context requests from database.
+            data.select:@"
 select prompt, max(completion) as completion
    from ml_requests
    where user_id = @user_id and questionnaire = 1 and context = 1
    group by prompt"
-         user_id:x:@.arguments/*/user_id
+               user_id:x:@.arguments/*/user_id
 
-      // Adding context requests to [.session].
-      for-each:x:@data.select/*
+            // Adding context requests to [.session].
+            for-each:x:@data.select/*
 
-         // Adding question as system message.
-         unwrap:x:+/*/*/*/content
-         add:x:@.session
-            .
-               .
-                  role:assistant
-                  content:x:@.dp/#/*/prompt
+               // Adding question as system message.
+               unwrap:x:+/*/*/*/content
+               add:x:@.session
+                  .
+                     .
+                        role:assistant
+                        content:x:@.dp/#/*/prompt
 
-         // Adding answer as user message.
-         unwrap:x:+/*/*/*/content
-         add:x:@.session
-            .
-               .
-                  role:user
-                  content:x:@.dp/#/*/completion
+               // Adding answer as user message.
+               unwrap:x:+/*/*/*/content
+               add:x:@.session
+                  .
+                     .
+                        role:user
+                        content:x:@.dp/#/*/completion
 
    /*
     * Storing how many fixed messages we have to avoid removing

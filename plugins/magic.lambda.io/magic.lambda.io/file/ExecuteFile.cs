@@ -73,7 +73,7 @@ namespace magic.lambda.io.file
         {
             // Checking if invocation's name is [execute-file] at which point we forward evaluate all descendant nodes.
             if (input.Name == "execute-file")
-                Expression.Unwrap(GetDescendants(input), true);
+                Expression.UnwrapDescendants(input);
 
             // Making sure we're able to handle returned values and nodes from slot implementation.
             var result = new Node();
@@ -126,23 +126,6 @@ namespace magic.lambda.io.file
         }
 
         #region [ -- Private helper methods -- ]
-
-        /*
-         * Returns all descendant nodes for unwrap invocation.
-         */
-        static IEnumerable<Node> GetDescendants(Node input)
-        {
-            if (!input.Children.Any())
-                yield break;
-            foreach (var idx in input.Children)
-            {
-                yield return idx;
-                foreach (var idxInner in GetDescendants(idx))
-                {
-                    yield return idxInner;
-                }
-            }
-        }
 
         /*
          * Helper method containing commonalities to retrieve and parametrise lambda object.

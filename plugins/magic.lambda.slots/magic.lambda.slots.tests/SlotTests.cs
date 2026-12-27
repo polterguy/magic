@@ -450,5 +450,15 @@ signal:foo");
             Assert.Equal("bar1", lambda.Children.Skip(2).First().Children.First().Value);
             Assert.Equal("bar2", lambda.Children.Skip(2).First().Children.Skip(1).First().Value);
         }
+
+        [Fact]
+        public void Yield_ExpressionLeadingToItself_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.foo
+   bar:x:@.foo/*
+yield
+   result:x:@.foo/*"));
+        }
     }
 }

@@ -109,7 +109,7 @@ namespace magic.lambda.sockets.slots
             string? json = null;
             if (args != null)
             {
-                Expression.Unwrap(GetDescendants(args), true);
+                Expression.UnwrapDescendants(args);
                 var jsonNode = new Node();
                 jsonNode.AddRange(args.Children);
                 signaler.Signal("lambda2json", jsonNode, skipWhitelist: true);
@@ -155,27 +155,6 @@ namespace magic.lambda.sockets.slots
 
             // Returning results to caller.
             return (method, json, roles, users, clients, groups);
-        }
-
-        #endregion
-
-        #region [ -- Private helper methods -- ]
-
-        /*
-         * Returns all descendant node of specifed node as a flat hierarchy.
-         */
-        static IEnumerable<Node> GetDescendants(Node input)
-        {
-            if (!input.Children.Any())
-                yield break;
-            foreach (var idx in input.Children)
-            {
-                yield return idx;
-                foreach (var idxInner in GetDescendants(idx))
-                {
-                    yield return idxInner;
-                }
-            }
         }
 
         #endregion
