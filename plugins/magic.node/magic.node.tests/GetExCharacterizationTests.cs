@@ -75,6 +75,20 @@ namespace magic.node.tests
             Assert.Contains("is recursive", exception.Message);
         }
 
+        [Theory]
+        [InlineData(".a:x:./*/.a/{./*/.a}")]
+        [InlineData(".b:foo\n.a:x:./*/={./*/.b}")]
+        public void NestedExpressionLeadingBackToItself_Throws(string hyperlambda)
+        {
+            // Twice, since an exception must not leave the thread believing it is still inside an expression.
+            var node = HyperlambdaParser.Parse(hyperlambda).Children.Last();
+            for (var idx = 0; idx < 2; idx++)
+            {
+                var exception = Assert.Throws<HyperlambdaException>(() => node.GetEx<string>());
+                Assert.Contains("is recursive", exception.Message);
+            }
+        }
+
         [Fact]
         public void Expression_ConvertsToRequestedType()
         {

@@ -73,7 +73,7 @@ slots.create:magic.ai.create-landing-page
       get-nodes:x:@html2lambda/*/html/*/head/*/base
    remove-nodes:x:@html2lambda/*/html/*/head/*/base/[1,2]
 
-   // Adding chatbot embed script to page.
+   // Building the URL to the chatbot's embed script.
    .header:
    set-value:x:@.header
       get-first-value
@@ -101,38 +101,45 @@ slots.create:magic.ai.create-landing-page
          .:"&color=%23fefefe&start=%237892e5&end=%23142660&link=%23fe8464&v="
          version
          .:"&follow_up=true"
-   unwrap:x:+/*/*/*/\@src
-   add:x:@html2lambda/*/html/*/body
-      .
-         script
-            @src:x:@.chatbot
-            @defer
 
-   // Adding noindex to avoid duplicated content.
-   add:x:@html2lambda/*/html/*/head
-      .
-         meta
-            @name:robots
-            @content:noindex
-
-   // Inserting canonical if it doesn't exist from before.
-   if
-      not
-         exists:x:@html2lambda/*/html/*/head/*/link/*/\@rel/=canonical
-      .lambda
-         unwrap:x:+/*/*/*/\@href
-         add:x:@html2lambda/*/html/*/head
-            .
-               link
-                  @rel:canonical
-                  @href:x:@.arguments/*/url
-         
-
-   // Converting to HTML and saving to "/etc/www/" folder.
+   /*
+    * The page belongs to somebody else, and so do its scripts, while our origin might also hold the
+    * dashboard and its access token. So the page is shown inside a sandboxed frame, which gives its
+    * scripts an origin of their own, and only the chatbot itself runs in ours. Never add
+    * "allow-same-origin" to the frame, since that hands our origin to the page.
+    */
    lambda2html:x:@html2lambda/*
+   .page
+   set-value:x:@.page
+      strings.concat
+         .:@"<!DOCTYPE html>
+<html>
+<head>
+<meta charset=""utf-8"">
+<meta name=""viewport"" content=""width=device-width, initial-scale=1"">
+<meta name=""robots"" content=""noindex"">
+<link rel=""canonical"" href="""
+         strings.html-encode:x:@.arguments/*/url
+         .:@""">
+<title>"
+         strings.html-encode:x:@.arguments/*/type
+         .:@"</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<iframe sandbox=""allow-scripts allow-forms allow-popups"" srcdoc="""
+         strings.html-encode:x:@lambda2html
+         .:@"""></iframe>
+<script src="""
+         strings.html-encode:x:@.chatbot
+         .:@""" defer></script>
+</body>
+</html>"
+
+   // Saving page to "/etc/www/" folder.
    strings.concat
       .:/etc/www/
       get-value:x:@.arguments/*/type
       .:.html
    io.file.save:x:@strings.concat
-      get-value:x:@lambda2html
+      get-value:x:@.page

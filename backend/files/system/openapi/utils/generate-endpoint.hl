@@ -23,6 +23,50 @@
 // Ensuring user is root.
 auth.ticket.verify:root
 
+/*
+ * Names from the specification end up as code in the generated endpoint, some of it executed before
+ * the caller is authenticated. A name with a line break in it would add its own statements there, so
+ * only names that cannot be anything but a name are accepted. Header parameters and the fields of a
+ * JSON body are only ever mentioned in comments, and can be named whatever the API wants.
+ */
+.names
+for-each:x:@.arguments/*/operation/*/parameters/*
+   if
+      or
+         eq:x:@.dp/#/*/in
+            .:query
+         eq:x:@.dp/#/*/in
+            .:path
+      .lambda
+         add:x:@.names
+            get-nodes:x:@.dp/#/*/name
+if
+   and
+      not-null:x:@.arguments/*/operation/*/content-type
+      or
+         strings.contains:x:@.arguments/*/operation/*/content-type
+            .:urlencoded
+         strings.contains:x:@.arguments/*/operation/*/content-type
+            .:multipart
+   .lambda
+      add:x:@.names
+         get-nodes:x:@.arguments/*/operation/*/body-fields/*/*/name
+for-each:x:@.names/*
+   validators.regex:x:@.dp/#
+      regex:"^[\\w$][\\w .\\[\\]$-]*\\z"
+
+// The content type as it is written into comments, where "*/*" would end the comment.
+.content-type-text
+if
+   not-null:x:@.arguments/*/operation/*/content-type
+   .lambda
+      validators.regex:x:@.arguments/*/operation/*/content-type
+         regex:"^[^\\r\\n]*\\z"
+      set-value:x:@.content-type-text
+         strings.replace:x:@.arguments/*/operation/*/content-type
+            .:*/
+            .:"* /"
+
 // The verb decides both the slot we invoke and the filename's extension.
 .verb
 set-value:x:@.verb
@@ -142,6 +186,8 @@ if
       eq:x:@.arguments/*/auth-scheme
          .:header
    .lambda
+      validators.regex:x:@.arguments/*/auth-name
+         regex:"^[\\w$][\\w .\\[\\]$-]*\\z"
       set-value:x:@.credential-param
          get-value:x:@.arguments/*/auth-name
 
@@ -369,14 +415,14 @@ if
       set-value:x:@.body-names
          strings.concat
             .:"Payload fields, sent as "
-            get-value:x:@.arguments/*/operation/*/content-type
+            get-value:x:@.content-type-text
             .:":"
             get-value:x:@.body-names
 else
    set-value:x:@.body-names
       strings.concat
          .:"Payload sent to the upstream API, as "
-         get-value:x:@.arguments/*/operation/*/content-type
+         get-value:x:@.content-type-text
          .:". The specification does not declare its fields."
 
 /*
@@ -408,6 +454,12 @@ if
             .:" Requires one of these roles: "
             get-value:x:@.arguments/*/auth
             .:"."
+
+// Neither the summary nor the path may end the comment they are written into.
+set-value:x:@.summary
+   strings.replace:x:@.summary
+      .:*/
+      .:"* /"
 
 // Stamping the scalar values into the template.
 hyper2lambda:x:@.arguments/*/template
@@ -543,7 +595,7 @@ else-if
          strings.concat
             get-value:x:@.args-hl
             .:"/*\n * The request body, forwarded to the upstream API exactly as it arrived, as "
-            get-value:x:@.arguments/*/operation/*/content-type
+            get-value:x:@.content-type-text
             .:".\n * Post the bytes themselves to this endpoint rather than a structure - Magic hands\n"
             .:" * the request stream straight to the endpoint as this argument.\n */\nbody:*\n"
 else-if

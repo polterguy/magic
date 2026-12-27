@@ -14,7 +14,6 @@ Include what you found, how to reproduce it, and the version or commit you teste
 - I typically respond within 24 hours.
 - You are told whether the report is accepted as a vulnerability, and what I intend to do about it.
 - Fixes land in `master` and in the next release. Once a fix is released, the advisory is published, and you are credited if you want to be.
-- I pay **$100** for each confirmed vulnerability, in addition to credit if you want it.
 
 ## Supported versions
 

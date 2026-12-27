@@ -108,6 +108,46 @@ namespace magic.node.extensions
             if (node.Value is not Expression ex)
                 return node.Get<T>();
 
+            // Evaluating an expression might evaluate other expressions, such as "./*/{./*/.a}" and "./*/={./*/.a}",
+            // each starting its own chain. One leading back to itself never ends, and a stack overflow cannot be
+            // caught, but terminates the entire process.
+            if (_nestedExpressions == MaxNestedExpressions)
+                throw new HyperlambdaException($"Expression '{ex}' is recursive, or nested deeper than {MaxNestedExpressions} levels.");
+            _nestedExpressions++;
+            try
+            {
+                return FollowExpressions<T>(node, ex);
+            }
+            finally
+            {
+                _nestedExpressions--;
+            }
+        }
+
+        /// <summary>
+        /// Transforms the specified node into its Hyperlambda syntax.
+        /// </summary>
+        /// <param name="node">Nod to transform into Hyperlambda</param>
+        /// <returns></returns>
+        public static string ToHyperlambda(this Node node)
+        {
+            return HyperlambdaGenerator.GetHyperlambda([node]);
+        }
+
+        #region [ -- Private helper methods -- ]
+
+        // Maximum number of expressions being evaluated inside of each other.
+        const int MaxNestedExpressions = 256;
+
+        // Evaluating an expression never leaves its thread, hence one counter for each thread is enough.
+        [ThreadStatic]
+        static int _nestedExpressions;
+
+        /*
+         * Returns the value the expression leads to.
+         */
+        static T FollowExpressions<T>(Node node, Expression ex)
+        {
             /*
              * One expression might lead to another expression, etc, so we follow the chain in a loop.
              * To detect expressions leading back to a node we've already visited, such as "get-value:x:@get-value",
@@ -160,14 +200,6 @@ namespace magic.node.extensions
             }
         }
 
-        /// <summary>
-        /// Transforms the specified node into its Hyperlambda syntax.
-        /// </summary>
-        /// <param name="node">Nod to transform into Hyperlambda</param>
-        /// <returns></returns>
-        public static string ToHyperlambda(this Node node)
-        {
-            return HyperlambdaGenerator.GetHyperlambda([node]);
-        }
+        #endregion
     }
 }

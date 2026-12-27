@@ -302,7 +302,7 @@ Internally the system defaults to OpenAI's `gpt-6-luna`, but everything is tunab
 
 ![Natural Language API](https://raw.githubusercontent.com/polterguy/polterguy.github.io/master/images/natural-language-api.png)
 
-The screenshot above is a publicly available page accepting input from any visitor. That input is transformed into Hyperlambda by our LLM and executed **in-process** behind our DMZ — with a standing $100 bounty for anyone who can exploit it to reach PII. Nobody has.
+The screenshot above is a publicly available page accepting input from any visitor. That input is transformed into Hyperlambda by our LLM and executed **in-process** behind our DMZ.
 
 ## Technology
 

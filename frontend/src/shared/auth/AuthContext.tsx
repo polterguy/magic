@@ -29,15 +29,19 @@ import {
   tokenExpiration,
   tokenExpired,
   tokenUsername,
+  unknownBackendFromUrl,
   withoutTrailingSlashes,
 } from './backend';
+import ConfirmBackend from './ConfirmBackend';
 import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
+  // A backend a link asks for, which the user has to approve before it is used for anything.
+  const [unknownBackend, setUnknownBackend] = useState(unknownBackendFromUrl);
   const [backend, setBackend] = useState<StoredBackend | null>(() => {
     /*
-     * A "?backend=" link wins over whatever was last active, since it is an
-     * explicit instruction to point at that cloudlet. Resolved here rather
+     * A "?backend=" link to a known cloudlet wins over whatever was last
+     * active, since it is an explicit instruction to point at it. Resolved here rather
      * than from an effect because the login screen initialises its field on
      * the first render - from an effect it would already have guessed the
      * domain the dashboard itself was served from, and keep it.
@@ -182,11 +186,15 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, []);
 
   /*
-   * The "?backend=" parameter is consumed during initialisation above, so all
-   * that remains is taking it out of the address bar - a reload should not
-   * repeat the switch, and the address should not keep advertising it.
+   * Once the "?backend=" parameter has been used, all that remains is taking
+   * it out of the address bar - a reload should not repeat the switch, and the
+   * address should not keep advertising it. It stays while the user is being
+   * asked, so that a reload asks again.
    */
   useEffect(() => {
+    if (unknownBackend) {
+      return;
+    }
     const params = new URLSearchParams(globalThis.location.search);
     if (!params.has('backend')) {
       return;
@@ -198,7 +206,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       '',
       globalThis.location.pathname + (query ? '?' + query : ''),
     );
-  }, []);
+  }, [unknownBackend]);
 
   /*
    * A stored token that has not expired is still not necessarily good: the
@@ -332,6 +340,20 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       addBackend,
     ],
   );
+
+  if (unknownBackend) {
+    return (
+      <ConfirmBackend
+        url={unknownBackend}
+        onConnect={() => {
+          applyBackend({ url: unknownBackend, username: '', token: null });
+          setUnknownBackend(null);
+        }}
+        // Drops the whole link, since a sign in link also carries a token meant for that backend.
+        onCancel={() => globalThis.location.replace('/')}
+      />
+    );
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -122,5 +122,10 @@ if
             .:" - "
             get-value:x:@.text
 
+// The line is written into a comment, and nothing in the specification may end that comment.
+strings.regex-replace:x:@.line
+   .:"[\\r\\n]+|\\*/"
+   .:" "
+
 // Returning result to caller.
-return:x:@.line
+return:x:@strings.regex-replace
