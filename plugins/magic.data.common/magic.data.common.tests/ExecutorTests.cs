@@ -219,6 +219,17 @@ namespace magic.data.common.tests
             Assert.Equal("The magic database cannot be used in current scope", exception.Message);
         }
 
+        // PostgreSQL's connection string parser removes a trailing line break, which would make this the magic database.
+        [Theory]
+        [InlineData("magic\n")]
+        [InlineData("[magic\n]")]
+        [InlineData("[generic|magic\n]")]
+        public void TrailingLineBreakIsNotALegalDatabaseName(string value)
+        {
+            var exception = Assert.Throws<HyperlambdaException>(() => ConnectionString(value, "pgsql", sandboxed: true));
+            Assert.Contains("is not a legal database name", exception.Message);
+        }
+
         [Fact]
         public void MagicDatabaseStillWorksOutsideSandbox()
         {
