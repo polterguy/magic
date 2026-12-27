@@ -175,25 +175,61 @@ export function activateBackend(url: string): StoredBackend | null {
 }
 
 /*
- * Resolves the cloudlet named by a "?backend=<url>" link, or null when the
- * link carries no such parameter.
+ * The cloudlet named by a "?backend=<url>" link, or null when the link carries
+ * no such parameter.
  *
- * Reuses the stored entry when that cloudlet is already signed in, so following
- * the link keeps its token, and remembers a cloudlet it has not seen before.
- * Read during initialisation rather than from an effect - by the time an effect
- * runs the login screen has already initialised its field, and would keep
- * whatever it guessed instead of the cloudlet the link asked for.
+ * The link is untrusted input, so anything that isn't an http(s) URL is
+ * ignored, keeping javascript: and data: URLs out.
  */
-export function backendFromUrl(): StoredBackend | null {
+function linkedUrl(): string | null {
   const target = new URLSearchParams(globalThis.location.search).get('backend');
-  /*
-   * The link is untrusted input, so anything that isn't an http(s) URL is
-   * ignored rather than stored, keeping javascript: and data: URLs out.
-   */
   if (!target || !URL.canParse(target) || !/^https?:$/.test(new URL(target).protocol)) {
     return null;
   }
-  const url = withoutTrailingSlashes(target);
+  return withoutTrailingSlashes(target);
+}
+
+/*
+ * Whether a link may switch to this backend without asking. True for one the
+ * user has signed in to, and for the one serving the dashboard itself.
+ *
+ * Being in the list is not enough - links used to add backends to it without
+ * asking, and those entries have neither a username nor a token.
+ */
+function isKnownBackend(url: string): boolean {
+  return (
+    url === globalThis.location.origin ||
+    loadBackends().some(
+      candidate => candidate.url === url && !!(candidate.username || candidate.token),
+    )
+  );
+}
+
+/*
+ * The backend a link names that the user has to approve first. Anybody can
+ * make such a link, and whatever the user signs in with is sent to the backend
+ * it names - including an OpenID sign-in, which that server could pass on to
+ * the real backend to get the user's ticket.
+ */
+export function unknownBackendFromUrl(): string | null {
+  const url = linkedUrl();
+  return url && !isKnownBackend(url) ? url : null;
+}
+
+/*
+ * Switches to the backend a link names, if it is a known one.
+ *
+ * Reuses the stored entry when that cloudlet is already signed in, so following
+ * the link keeps its token. Read during initialisation rather than from an
+ * effect - by the time an effect runs the login screen has already initialised
+ * its field, and would keep whatever it guessed instead of the cloudlet the
+ * link asked for.
+ */
+export function backendFromUrl(): StoredBackend | null {
+  const url = linkedUrl();
+  if (!url || !isKnownBackend(url)) {
+    return null;
+  }
   const stored = activateBackend(url);
   if (stored) {
     return stored;

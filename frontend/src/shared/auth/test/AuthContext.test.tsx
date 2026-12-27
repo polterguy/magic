@@ -4,7 +4,7 @@
  * login, logout and ticket sign-in, switching backends, the root-only status and version checks,
  * and every way a session ends (expired token, rejected token, 401, failed refresh).
  */
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -126,7 +126,10 @@ describe('initial state', () => {
   });
 
   it('a ?backend= link wins over the stored active backend and is removed from the address', async () => {
-    store([{ url: URL_A, username: 'root', token: rootToken() }]);
+    store([
+      { url: URL_A, username: 'root', token: rootToken() },
+      { url: URL_B, username: 'root', token: null },
+    ]);
     globalThis.history.replaceState(null, '', '/page?backend=' + URL_B + '&keep=1');
     const { result } = mount();
     expect(result.current.backend?.url).toBe(URL_B);
@@ -136,9 +139,68 @@ describe('initial state', () => {
   });
 
   it('removes a lone ?backend= parameter completely', async () => {
+    store([{ url: URL_B, username: 'root', token: null }]);
     globalThis.history.replaceState(null, '', '/?backend=' + URL_B);
     mount();
     await waitFor(() => expect(globalThis.location.search).toBe(''));
+  });
+});
+
+describe('a ?backend= link to a backend the user has not signed in to', () => {
+  const EVIL = 'https://a.test.cloudlet-session-7f3a9c.evil.test';
+
+  function open() {
+    store([{ url: URL_A, username: 'root', token: rootToken() }]);
+    globalThis.history.replaceState(null, '', '/page?backend=' + EVIL + '&keep=1');
+    render(
+      <AuthProvider>
+        <Child />
+      </AuthProvider>,
+    );
+  }
+
+  function Child() {
+    return <p>app on {useAuth().backend?.url}</p>;
+  }
+
+  it('shows the whole address and nothing else until the user has answered', () => {
+    open();
+    expect(screen.getByText(EVIL)).toBeInTheDocument();
+    expect(screen.queryByText(/app on/)).not.toBeInTheDocument();
+    expect(mocked.configureApi).not.toHaveBeenCalledWith(EVIL, expect.anything());
+    expect(loadBackends().map(candidate => candidate.url)).toEqual([URL_A]);
+    expect(loadBackend()?.url).toBe(URL_A);
+    // Kept in the address, so a reload asks again.
+    expect(globalThis.location.search).toContain('backend=');
+  });
+
+  it('switches once the user connects', async () => {
+    open();
+    fireEvent.click(screen.getByText('Connect'));
+    expect(screen.getByText('app on ' + EVIL)).toBeInTheDocument();
+    expect(mocked.configureApi).toHaveBeenLastCalledWith(EVIL, null);
+    expect(loadBackend()?.url).toBe(EVIL);
+    await waitFor(() => expect(globalThis.location.search).toBe('?keep=1'));
+  });
+
+  it('drops the link when the user cancels', () => {
+    open();
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...globalThis.location, replace });
+    fireEvent.click(screen.getByText('Cancel'));
+    vi.unstubAllGlobals();
+    expect(replace).toHaveBeenCalledWith('/');
+    expect(loadBackend()?.url).toBe(URL_A);
+  });
+
+  it('shows the real host of an address made to look like another', () => {
+    globalThis.history.replaceState(
+      null,
+      '',
+      '/?backend=' + encodeURIComponent('https://a.test@evil.test/a.test'),
+    );
+    render(<AuthProvider>app</AuthProvider>);
+    expect(screen.getByText('https://evil.test')).toBeInTheDocument();
   });
 });
 

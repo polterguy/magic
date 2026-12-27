@@ -22,6 +22,7 @@ import {
   servedByBackend,
   type StoredBackend,
   takePendingOidc,
+  unknownBackendFromUrl,
   withoutTrailingSlashes,
 } from '../backend';
 
@@ -275,16 +276,39 @@ describe('backendFromUrl', () => {
     localStorage.setItem(LIST, JSON.stringify([a, b]));
     localStorage.setItem(ACTIVE, a.url);
     visit('?backend=' + encodeURIComponent('https://b.test/'));
+    expect(unknownBackendFromUrl()).toBeNull();
     expect(backendFromUrl()).toEqual(b);
     expect(loadBackend()).toEqual(b);
   });
 
-  it('remembers a cloudlet it has not seen, signed out', () => {
+  it('leaves a cloudlet it has not seen for the user to approve', () => {
     visit('?backend=' + encodeURIComponent('http://localhost:5000//'));
-    const fresh = { url: 'http://localhost:5000', username: '', token: null };
-    expect(backendFromUrl()).toEqual(fresh);
-    expect(loadBackends()).toEqual([fresh]);
-    expect(loadBackend()).toEqual(fresh);
+    expect(backendFromUrl()).toBeNull();
+    expect(unknownBackendFromUrl()).toBe('http://localhost:5000');
+    expect(localStorage.getItem(LIST)).toBeNull();
+    expect(localStorage.getItem(ACTIVE)).toBeNull();
+  });
+
+  it('does not trust a stored cloudlet nobody has signed in to', () => {
+    localStorage.setItem(LIST, JSON.stringify([{ url: a.url, username: '', token: null }]));
+    visit('?backend=' + encodeURIComponent(a.url));
+    expect(backendFromUrl()).toBeNull();
+    expect(unknownBackendFromUrl()).toBe(a.url);
+  });
+
+  it('does not mistake a url that starts like a known one for it', () => {
+    localStorage.setItem(LIST, JSON.stringify([a]));
+    for (const url of [a.url + '.evil.test', a.url + '@evil.test']) {
+      visit('?backend=' + encodeURIComponent(url));
+      expect(unknownBackendFromUrl()).toBe(url);
+    }
+  });
+
+  it('uses the backend serving the dashboard without asking', () => {
+    const origin = globalThis.location.origin;
+    visit('?backend=' + encodeURIComponent(origin));
+    expect(unknownBackendFromUrl()).toBeNull();
+    expect(backendFromUrl()).toEqual({ url: origin, username: '', token: null });
   });
 });
 
