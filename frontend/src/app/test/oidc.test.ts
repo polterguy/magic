@@ -96,11 +96,28 @@ describe('takeCodeFromUrl', () => {
 });
 
 describe('isConfiguredProvider', () => {
+  const provider = { name: 'G', issuer: 'i', url: 'https://a/auth', client_id: 'c' };
+
   it('needs both a URL and a client ID', () => {
-    expect(isConfiguredProvider({ name: 'G', issuer: 'i', url: 'u', client_id: 'c' })).toBe(true);
-    expect(isConfiguredProvider({ name: 'G', issuer: 'i', url: 'u' })).toBe(false);
-    expect(isConfiguredProvider({ name: 'G', issuer: 'i', client_id: 'c' })).toBe(false);
-    expect(isConfiguredProvider({ name: 'G', issuer: 'i', url: '', client_id: 'c' })).toBe(false);
+    expect(isConfiguredProvider(provider)).toBe(true);
+    expect(isConfiguredProvider({ ...provider, client_id: undefined })).toBe(false);
+    expect(isConfiguredProvider({ ...provider, url: undefined })).toBe(false);
+    expect(isConfiguredProvider({ ...provider, url: '' })).toBe(false);
+  });
+
+  it('accepts web addresses only', () => {
+    expect(isConfiguredProvider({ ...provider, url: 'http://localhost:8080/auth' })).toBe(true);
+    for (const url of [
+      'javascript:alert(1)//',
+      'JavaScript:alert(1)//',
+      ' javascript:alert(1)//',
+      'java\nscript:alert(1)//',
+      'javascript://https://a/%0aalert(1)//',
+      'data:text/html,x',
+      '/auth',
+    ]) {
+      expect(isConfiguredProvider({ ...provider, url })).toBe(false);
+    }
   });
 });
 

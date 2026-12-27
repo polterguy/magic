@@ -180,6 +180,26 @@ describe('Login starting a provider sign-in', () => {
       'https://app.test/authentication/oidc-callback',
     );
   });
+
+  it('refuses a provider whose address is a script', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', {
+      origin: 'https://app.test',
+      pathname: '/',
+      search: '',
+      hash: '',
+      assign,
+    });
+    vi.mocked(api.openidProviders).mockResolvedValue([
+      { name: 'Acme', issuer: 'https://acme', url: 'javascript:alert(1)//', client_id: 'cid' },
+    ]);
+    renderLogin();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Acme' }, SLOW));
+
+    expect(await screen.findByText(/Acme is not fully configured/)).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
 });
 
 describe('Login backend picker', () => {

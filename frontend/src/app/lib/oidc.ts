@@ -52,11 +52,14 @@ export function takeCodeFromUrl() {
   return { code, state };
 }
 
-// A provider the backend has given both a sign-in URL and a client ID.
+/*
+ * A provider the backend has given both a sign-in URL and a client ID. The browser is sent to that
+ * URL, so it has to be a web address: a "javascript:" one would run as a script in the dashboard.
+ */
 export function isConfiguredProvider(
   provider: OidcProvider,
 ): provider is OidcProvider & { url: string; client_id: string } {
-  return !!provider.url && !!provider.client_id;
+  return /^https?:\/\//i.test(provider.url ?? '') && !!provider.client_id;
 }
 
 /*
