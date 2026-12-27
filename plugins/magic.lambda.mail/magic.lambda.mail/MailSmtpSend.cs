@@ -115,7 +115,7 @@ namespace magic.lambda.mail
             var entityNode = node.Children.First(x => x.Name == "entity");
 
             // Unwrapping the currently iterated entity node.
-            Expression.Unwrap(GetDescendants(entityNode), true);
+            Expression.UnwrapDescendants(entityNode);
 
             // Cloning node to execute external slot.
             var clone = entityNode.Clone();
@@ -127,23 +127,6 @@ namespace magic.lambda.mail
 
             // Returning message (and streams) to caller.
             return message;
-        }
-
-        /*
-         * Returns all descendant node of specifed node as a flat hierarchy.
-         */
-        static IEnumerable<Node> GetDescendants(Node input)
-        {
-            if (!input.Children.Any())
-                yield break;
-            foreach (var idx in input.Children)
-            {
-                yield return idx;
-                foreach (var idxInner in GetDescendants(idx))
-                {
-                    yield return idxInner;
-                }
-            }
         }
 
         /*

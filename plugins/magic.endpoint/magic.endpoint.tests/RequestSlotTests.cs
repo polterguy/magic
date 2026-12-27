@@ -50,7 +50,13 @@ namespace magic.endpoint.tests
         [Theory]
         [InlineData("Content-Type")]
         [InlineData("content-type")]
-        public void SandboxedCodeCannotSetContentType(string name)
+        [InlineData("NEL")]
+        [InlineData("Report-To")]
+        [InlineData("Clear-Site-Data")]
+        [InlineData("Set-Cookie")]
+        [InlineData("X-Accel-Redirect")]
+        [InlineData("Link")]
+        public void SandboxedCodeCannotSetOtherHeaders(string name)
         {
             Assert.Throws<HyperlambdaException>(() => SetHeader(name, [new Node("response.headers.set")]));
         }
@@ -58,8 +64,36 @@ namespace magic.endpoint.tests
         [Fact]
         public void HeadersCanBeSet()
         {
-            Assert.Single(SetHeader("X-Foo", [new Node("response.headers.set")]).Headers);
+            Assert.Single(SetHeader("cache-control", [new Node("response.headers.set")]).Headers);
+            Assert.Single(SetHeader("X-Foo", null).Headers);
             Assert.Single(SetHeader("Content-Type", null).Headers);
+        }
+
+        static MagicResponse SetCookie(string name, List<Node> whitelist)
+        {
+            var signaler = Common.Initialize().GetService<ISignaler>();
+            var response = new MagicResponse();
+            var node = new Node("response.cookies.set", name, [new Node("value", "foo")]);
+            signaler.Scope("http.response", response, () =>
+                signaler.Scope("whitelist", whitelist, () =>
+                    signaler.Signal("response.cookies.set", node)));
+            return response;
+        }
+
+        [Theory]
+        [InlineData("ticket")]
+        [InlineData("Ticket")]
+        [InlineData(" ticket ")]
+        public void SandboxedCodeCannotSetTicketCookie(string name)
+        {
+            Assert.Throws<HyperlambdaException>(() => SetCookie(name, [new Node("response.cookies.set")]));
+        }
+
+        [Fact]
+        public void CookiesCanBeSet()
+        {
+            Assert.Single(SetCookie("theme", [new Node("response.cookies.set")]).Cookies);
+            Assert.Single(SetCookie("ticket", null).Cookies);
         }
 
         [Fact]

@@ -12,7 +12,7 @@
    // Optional argument being the type of token. This value must be either 'Bearer' or 'Basic' if supplied. If this argument is 'Bearer' then one of [token_key] or [token] must be specified. If this argument is 'Basic' then [username] and [password] must be specified.
    token_type:string
 
-   // Optional argument for 'Bearer' authentication, and if specified must be a configuration key reference to a token that will be extracted from your configuration, such as for instance 'magic:my_app:my_token'.
+   // Optional argument for 'Bearer' authentication, and if specified must be the configuration key of a token below 'magic:http-tokens:', such as for instance 'magic:http-tokens:my_app'. No other configuration keys can be used.
    token_key:string
 
    // Optional argument for 'Bearer' authentication, and if specified must be a valid Bearer token.
@@ -37,6 +37,19 @@ if
       neq:x:@.arguments/*/token_key
          .:
    .lambda
+
+      /*
+       * The AI chooses both the key and the URL, so any other key would allow it to send your secrets,
+       * such as the key your tokens are signed with, to whatever server it was tricked into invoking.
+       */
+      if
+         not
+            strings.starts-with:x:@.arguments/*/token_key
+               .:"magic:http-tokens:"
+         .lambda
+            throw:"The [token_key] must be a configuration key below 'magic:http-tokens:'"
+               status:int:400
+               public:bool:true
 
       // Parametrizing action invocation.
       config.get:x:@.arguments/*/token_key

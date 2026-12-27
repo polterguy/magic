@@ -465,5 +465,54 @@ mail.smtp.send
             });
         }
 
+
+        [Fact]
+        public async Task ServerOverride_WithoutCredentials_NeverUsesTheConfiguredOnes()
+        {
+            var sent = false;
+            await Common.EvaluateAsync(@"
+mail.smtp.send
+   server
+      host:foo.com
+      port:123
+      secure:bool:false
+      username
+      password
+   message
+      to
+         John Doe:john@doe.com
+      from
+         Jane Doe:jane@doe.com
+      subject:Subject line
+      entity:text/plain
+         content:Body content",
+                new helpers.MockSmtpClient(
+                    (msg) => sent = true,
+                    (host, port, ssl) => Assert.Equal("foo.com", host),
+                    (username, password) => Assert.Fail("Configured credentials sent to another server")));
+            Assert.True(sent);
+        }
+
+        [Fact]
+        public async Task ServerOverride_WithoutHost_Throws()
+        {
+            await Assert.ThrowsAsync<HyperlambdaException>(() => Common.EvaluateAsync(@"
+mail.smtp.send
+   server
+      host
+      port:123
+      secure:bool:false
+      username:x
+      password:y
+   message
+      to
+         John Doe:john@doe.com
+      from
+         Jane Doe:jane@doe.com
+      subject:Subject line
+      entity:text/plain
+         content:Body content",
+                new helpers.MockSmtpClient((msg) => { })));
+        }
     }
 }

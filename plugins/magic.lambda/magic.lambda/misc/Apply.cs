@@ -51,10 +51,20 @@ namespace magic.lambda.misc
         #region [ -- Private helper methods -- ]
 
         /*
+         * Maximum template nesting Transform will descend into. A substituted argument can itself contain
+         * the same {placeholder}, which Transform then expands again - without a bound this recurses until
+         * the stack overflows, which cannot be caught and terminates the whole process. The limit is far
+         * above any realistic template, so it only ever stops a self-referential one.
+         */
+        const int MaxDepth = 1024;
+
+        /*
          * Actual implementation that applies lambda object to destination.
          */
-        static void Transform(IEnumerable<Node> args, IEnumerable<Node> templateNodes)
+        static void Transform(IEnumerable<Node> args, IEnumerable<Node> templateNodes, int depth = 0)
         {
+            if (depth > MaxDepth)
+                throw new HyperlambdaException($"[apply] template is nested too deeply, maximum is {MaxDepth}");
             foreach (var idx in templateNodes)
             {
                 if (idx.Value is string strValue &&
@@ -83,7 +93,7 @@ namespace magic.lambda.misc
                 }
 
                 // Recursively invoking self
-                Transform(args, idx.Children);
+                Transform(args, idx.Children, depth + 1);
             }
         }
 

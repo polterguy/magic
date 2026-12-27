@@ -6,6 +6,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -217,6 +218,13 @@ namespace magic.signals.services
          */
         private (ISlot Sync, ISlotAsync Async) GetService(string name, Node input, bool skipWhitelist)
         {
+            /*
+             * A slot can signal other slots, which can signal others again, so code nested deeply enough would use up
+             * the stack. That cannot be caught, but terminates the entire process, so we stop before it happens.
+             */
+            if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                throw new HyperlambdaException($"Execution is nested too deeply to invoke [{name}]");
+
             /*
              * A whitelist restricts the vocabulary a user's Hyperlambda may reference, and not how
              * slots are implemented - hence slots internally signaling other slots as a part of

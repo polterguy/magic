@@ -79,6 +79,7 @@ namespace magic.lambda.eval
                 {
                     await signaler.SignalAsync("eval", whitelist.Lambda.Clone(), skipWhitelist: true);
                 });
+                Neutralize(result);
                 input.Clear();
                 input.Value = result.Value;
                 input.MoveChildrenFrom(result);
@@ -86,6 +87,33 @@ namespace magic.lambda.eval
         }
 
         #region [ -- Private helper methods -- ]
+
+        /*
+         * Turns every expression sandboxed code returns into its text, including those inside of nodes that are values.
+         *
+         * The code outside of the sandbox evaluates what it is given, from wherever it puts it, so an expression that
+         * is returned as such would read nodes the sandboxed code itself was never able to reach.
+         */
+        static void Neutralize(Node result)
+        {
+            // Iterative, and visiting nodes once, since a node can be its own value.
+            var visited = new HashSet<Node>();
+            var pending = new Stack<Node>();
+            pending.Push(result);
+            while (pending.TryPop(out var idx))
+            {
+                if (!visited.Add(idx))
+                    continue;
+                if (idx.Value is Expression ex)
+                    idx.Value = ex.Value;
+                else if (idx.Value is Node node)
+                    pending.Push(node);
+                foreach (var idxChild in idx.Children)
+                {
+                    pending.Push(idxChild);
+                }
+            }
+        }
 
         /*
          * Returns true if the vocabulary entry carries a value that is more than wildcards.

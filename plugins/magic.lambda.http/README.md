@@ -97,6 +97,10 @@ http.put:"https://api.example.com/v1/contacts/{id}"
 
 The point being that the above `{id}` will be dynamically replaced with the integer `5`. You can also use expressions here, allowing you to easily build your URL dynamically. URL parameters can be used for all verbs.
 
+Values are URL encoded when they are substituted into the path or the query part of your URL, so a value is always
+one path segment, and cannot change which resource you invoke. Hence, don't encode them yourself. The values `.` and
+`..` are not legal in the path or the query. Parameters in the scheme and host part of your URL are used as they are.
+
 ## POSTing, PUTting, and PATCHing data
 
 The POST, PUT and PATCH slots, requires a **[payload]** argument, or a **[filename]** argument,

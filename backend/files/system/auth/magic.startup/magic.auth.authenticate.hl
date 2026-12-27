@@ -18,23 +18,30 @@ slots.create:magic.auth.authenticate
             and
                username.eq:x:@.arguments/*/username
 
-      // Checking if user with specified [username] exists.
+      /*
+       * The hash the password is verified against. Defaults to the hash of a random password nobody knows,
+       * which is used if there is no such user, or the user has no password, such as OpenID users. Verifying
+       * a password is slow on purpose, so not doing it would reveal which usernames exist.
+       */
+      .hash:"$2a$10$QWcV7XB.C1GXIwn4C8ySNOx8F8t6EphUiHK4wdB5PWQsnI3FWCaOG"
       if
-         not-exists:x:@data.read/*
+         and
+            exists:x:@data.read/*
+            strings.starts-with:x:@data.read/*/*/password
+               .:$2
          .lambda
+            set-value:x:@.hash
+               get-value:x:@data.read/*/*/password
 
-            // No such user.
-            throw:Access denied
-               status:int:401
-               public:bool:true
-
-      // Verifying that the password is a match.
+      // Verifying that the password is a match, before checking if the user exists.
       if
-         or
-            eq:x:@.arguments/*/password-check
-               .:bool:false
-            crypto.password.verify:x:@.arguments/*/password
-               hash:x:@data.read/*/*/password
+         and
+            or
+               eq:x:@.arguments/*/password-check
+                  .:bool:false
+               crypto.password.verify:x:@.arguments/*/password
+                  hash:x:@.hash
+            exists:x:@data.read/*
          .lambda
 
             // Logging the fact that user successfully logged in.
@@ -64,7 +71,7 @@ slots.create:magic.auth.authenticate
             yield
                ticket:x:@auth.ticket.create
 
-      // Hash version of password didn't match.
+      // No such user, or hash version of password didn't match.
       throw:Access denied
          status:int:401
          public:bool:true

@@ -58,6 +58,11 @@ namespace magic.lambda.tests
 
         #region [ -- Private helper methods -- ]
 
+        static public ISignaler GetSignaler()
+        {
+            return Initialize().GetService<ISignaler>();
+        }
+
         static ServiceProvider Initialize(bool maxIterations = true)
         {
             var services = new ServiceCollection();

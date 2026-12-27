@@ -64,5 +64,16 @@ apply:x:-
 apply:x:-
    foo1:bar1"));
         }
+
+        [Fact]
+        public void Apply_ArgumentContainingItself_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate(@"
+.template
+   foo:{a}
+apply:x:@.template
+   a
+      foo:{a}"));
+        }
     }
 }

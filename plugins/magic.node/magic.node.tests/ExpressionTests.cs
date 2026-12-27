@@ -5,6 +5,7 @@
 using System;
 using System.Linq;
 using Xunit;
+using magic.node;
 using magic.node.extensions;
 using magic.node.extensions.hyperlambda;
 
@@ -858,6 +859,58 @@ namespace magic.node.tests
             Assert.Single(result);
             Assert.Equal("howdy2", result.First().Name);
             Assert.Equal("john", result.First().Value);
+        }
+
+        [Theory]
+        [InlineData("../**/**/**/**/**/**/**/**", 5)]
+        [InlineData("../!x/!x/!x/!x/!x/!x/!x/!x", 5)]
+        [InlineData("../**/--", 4)]
+        public void RepeatedDescendantsAndAncestors_ReturnEveryNodeOnce(string expression, int count)
+        {
+            var lambda = HyperlambdaParser.Parse("a\n   b\n      c\n         d");
+            var result = new Expression(expression).Evaluate(lambda.Children.First());
+
+            // Enumerating twice, since each enumeration must return the same nodes.
+            Assert.Equal(count, result.Count());
+            Assert.Equal(count, result.Distinct().Count());
+        }
+
+        [Fact]
+        public void Descendants_NestedTooDeeply_Throws()
+        {
+            var root = new Node("root");
+            var current = root;
+            for (var idx = 0; idx < 2000; idx++)
+            {
+                var child = new Node("child");
+                current.Add(child);
+                current = child;
+            }
+            Assert.Throws<HyperlambdaException>(() => new Expression("**").Evaluate(root).Count());
+        }
+
+        [Fact]
+        public void TooManyIterators_Throws()
+        {
+            Assert.Throws<HyperlambdaException>(() => new Expression(string.Join("/", Enumerable.Repeat("*", 2000))));
+            Assert.Equal(500, new Expression(string.Join("/", Enumerable.Repeat("*", 500))).Iterators.Count());
+        }
+
+        [Fact]
+        public void NodeBeingItsOwnValue_ThrowsInsteadOfOverflowingTheStack()
+        {
+            var node = new Node("foo", null, [new Node("bar")]);
+            node.Children.First().Value = node;
+            Assert.Throws<InvalidOperationException>(() => node.Clone());
+            Assert.Throws<HyperlambdaException>(() => HyperlambdaGenerator.GetHyperlambda(node.Children));
+        }
+
+        [Fact]
+        public void NodeAsValue_IsStillSerialized()
+        {
+            var node = new Node("foo", new Node("", null, [new Node("bar", 5)]));
+            Assert.Equal("foo:node:\"bar:int:5\\r\\n\"", HyperlambdaGenerator.GetHyperlambda([node]).Trim().Replace("@\"bar:int:5\r\n\"", "\"bar:int:5\\r\\n\""));
+            Assert.Equal(5, (node.Clone().Value as Node).Children.First().Value);
         }
     }
 }

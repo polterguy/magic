@@ -4,6 +4,7 @@
 
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -33,12 +34,22 @@ namespace magic.endpoint.services.slots.cookies
         /// <param name="input">Arguments to your slot.</param>
         public void Signal(ISignaler signaler, Node input)
         {
+            var name = input.GetEx<string>();
+
+            /*
+             * The [ticket] cookie is what the backend authenticates requests with, so sandboxed code setting it
+             * would sign our visitors in as somebody else.
+             */
+            if (signaler.Peek<List<Node>>("whitelist") != null &&
+                "ticket".Equals(name?.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new HyperlambdaException("Sandboxed code is not allowed to set the ticket cookie");
+
             signaler
                 .Peek<MagicResponse>("http.response")
                 .Cookies
                 .Add(new MagicCookie
                 {
-                    Name = input.GetEx<string>(),
+                    Name = name,
                     Value = input.Children.FirstOrDefault(x => x.Name == "value")?.GetEx<string>() ??
                         throw new HyperlambdaException("No [value] provided to [response.cookies.set]"),
                     Expires = input.Children.FirstOrDefault(x => x.Name == "expires")?.GetEx<DateTime>(),

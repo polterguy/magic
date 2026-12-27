@@ -236,7 +236,9 @@ data.connect:{database}
    .sql
    set-value:x:@.sql
       strings.concat
-         .:"select * from (select *, ("
+         .:"select "
+         .:{escaped-columns}
+         .:" from (select *, ("
          get-value:x:@.density
          .:") * 1.0 / nullif("
          get-value:x:@.total
@@ -251,10 +253,6 @@ data.connect:{database}
    // Execute the SQL
    data.select:x:@.sql
       database-type:{database-type}
-
-   // Remove helper fields if you don't want them in your final JSON
-   remove-nodes:x:@data.select/*/*/keyword_density
-   remove-nodes:x:@data.select/*/*/keyword_count
 
    // Return the final result set
    return-nodes:x:@data.select/*

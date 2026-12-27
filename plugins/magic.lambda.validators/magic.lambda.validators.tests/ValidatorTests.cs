@@ -434,5 +434,19 @@ validators.regex:x:@.foo
         }
 
         #endregion
+
+        [Fact]
+        public void Default_AllDescendants_AddsToEachNodeOnce()
+        {
+            var lambda = Common.Evaluate(@"
+.arguments
+   foo
+validators.default:x:@.arguments/**
+   bar:1");
+            var args = lambda.Children.First();
+            Assert.Equal("1", args.Children.First(x => x.Name == "bar").Value);
+            Assert.Equal("1", args.Children.First(x => x.Name == "foo").Children.Single().Value);
+            Assert.Empty(args.Children.First(x => x.Name == "bar").Children);
+        }
     }
 }

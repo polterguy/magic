@@ -39,8 +39,7 @@ namespace magic.lambda.html.slots
             var html = input.GetEx<string>();
             input.Value = null;
             var doc = new HtmlDocument ();
-            doc.LoadHtml (html);
-            HtmlDepth.Ensure(doc.DocumentNode);
+            HtmlDepth.Load(doc, html);
             ParseHtmlDocument(input, doc.DocumentNode);
         }
 

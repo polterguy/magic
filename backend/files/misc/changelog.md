@@ -12,6 +12,15 @@ Security release
 * Importing an OpenAPI specification fails if a parameter or form field has a name that is not safe to use in code
 * Only root can read `system_message` and `base_url` from `ml_types`
 * The dashboard asks before a link connects it to a backend you have not signed in to before
+* Values in `[url-params]` are URL encoded when substituted into the path or query of a URL, and `.` and `..` are refused. A value containing slashes is now one path segment, and values you encoded yourself are encoded twice, so stop encoding them
+* The `http-get` workflow only reads tokens from configuration keys below `magic:http-tokens:`. Move the tokens it uses there
+* Code executing inside of a `whitelist` can only set the `Cache-Control`, `Content-Disposition`, `Content-Language`, `ETag`, `Expires`, `Last-Modified` and `Retry-After` response headers, cannot set the `ticket` cookie, and expressions it returns become text
+* A `[server]` override in `mail.smtp.send` or `mail.pop3.fetch` never uses the username and password from your configuration
+* Refreshing a JWT token requires the user to exist in Magic, and removes roles the user no longer has. Changing a password requires a token having every role of the user
+* Search endpoints return only the columns you selected when creating them. Create existing search endpoints again to get this
+* Imported OpenAPI endpoints encode their path values. Import existing specifications again to get this
+* JSON requests can be at most 32 MB and contain at most 1,000,000 values
+* `[format]` refuses widths and precisions above 999, an expression can have at most 1,024 iterators, and `**`, `!name` and `--` return each node once
 
 
 ----

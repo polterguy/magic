@@ -30,8 +30,13 @@ namespace magic.lambda.validators.validators
         /// <param name="input">Arguments to signal.</param>
         public void Signal(ISignaler signaler, Node input)
         {
-            // Finding node collection verifying it's got all the nodes with the specified name.
-            foreach (var idxDest in input.Evaluate())
+            /*
+             * The destinations are snapshotted before anything is added to them. The expression may be a
+             * '**' walk, which yields descendants lazily, and adding a child to each would otherwise feed
+             * that child straight back into the walk - growing the tree until the stack overflows and the
+             * whole process terminates.
+             */
+            foreach (var idxDest in input.Evaluate().ToList())
             {
                 foreach (var idxSrc in input.Children)
                 {

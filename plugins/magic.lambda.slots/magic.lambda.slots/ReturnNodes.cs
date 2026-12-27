@@ -3,7 +3,6 @@
  */
 
 using System.Linq;
-using System.Collections.Generic;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -50,7 +49,7 @@ namespace magic.lambda.slots
         {
             // Checking if we should forward evaluate all descendant nodes.
             if (input.Name == "yield")
-                Expression.Unwrap(GetDescendants(input), true);
+                Expression.UnwrapDescendants(input);
 
             var result = signaler.Peek<Node>("slots.result");
             if (input.Value == null)
@@ -58,23 +57,5 @@ namespace magic.lambda.slots
             else
                 result.AddRange(input.Evaluate().Select(x => x.Clone()));
         }
-
-        #region [ -- Private helper methods -- ]
-
-        static IEnumerable<Node> GetDescendants(Node input)
-        {
-            if (!input.Children.Any())
-                yield break;
-            foreach (var idx in input.Children)
-            {
-                yield return idx;
-                foreach (var idxInner in GetDescendants(idx))
-                {
-                    yield return idxInner;
-                }
-            }
-        }
-
-        #endregion
     }
 }

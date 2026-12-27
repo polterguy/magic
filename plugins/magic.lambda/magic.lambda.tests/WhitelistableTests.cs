@@ -65,5 +65,35 @@ whitelist
       return:foo");
             Assert.Equal("foo", lambda.Children.First().Value);
         }
+
+        [Fact]
+        public void Whitelist_ReturnedExpressions_AreTurnedIntoText()
+        {
+            var lambda = Common.Evaluate(@"
+.secret:outside
+whitelist
+   vocabulary
+      return-nodes
+   .lambda
+      return-nodes
+         foo:x:@.secret
+            bar:x:@.secret");
+            var result = lambda.Children.Skip(1).First().Children.First();
+            Assert.Equal("@.secret", result.Value);
+            Assert.Equal("@.secret", result.Children.First().Value);
+        }
+
+        [Fact]
+        public void Whitelist_ReturnedValues_AreUnchanged()
+        {
+            var lambda = Common.Evaluate(@"
+whitelist
+   vocabulary
+      return-nodes
+   .lambda
+      .foo:int:5
+      return-nodes:x:@.foo");
+            Assert.Equal(5, lambda.Children.First().Children.First().Value);
+        }
     }
 }

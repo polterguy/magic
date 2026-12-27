@@ -182,13 +182,25 @@ namespace magic.node.extensions
         /// <param name="rejectTrailing">If true, anything after the JSON value is an error.</param>
         /// <param name="skipBom">If true, a UTF8 byte order mark at the start is ignored.</param>
         /// <param name="strict">If true, comments and trailing commas are errors.</param>
-        public static void FromUtf8(Node target, ReadOnlySpan<byte> utf8, bool rejectTrailing, bool skipBom = true, bool strict = false)
+        /// <param name="maxValues">Maximum number of values the JSON can contain, where 0 implies any number.</param>
+        public static void FromUtf8(
+            Node target,
+            ReadOnlySpan<byte> utf8,
+            bool rejectTrailing,
+            bool skipBom = true,
+            bool strict = false,
+            int maxValues = 0)
         {
             if (skipBom)
                 utf8 = SkipBom(utf8);
             try
             {
                 var reader = new Utf8JsonReader(utf8, strict ? _strictOptions : _options);
+
+                // Every value but the last needs a separator, so a short document cannot have too many of them.
+                if (maxValues > 0 && utf8.Length / 2 > maxValues)
+                    EnsureValues(reader, maxValues);
+
                 if (!reader.Read())
                     throw new HyperlambdaException("Invalid JSON, no content");
                 if (reader.TokenType == JsonTokenType.StartObject || reader.TokenType == JsonTokenType.StartArray)
@@ -495,6 +507,31 @@ namespace magic.node.extensions
         #endregion
 
         #region [ -- Private helper methods, reading -- ]
+
+        /*
+         * Throws if the JSON has more values than allowed, without creating any of them.
+         *
+         * A value becomes a node, which needs many times more memory than the 2 bytes the value might need as JSON.
+         * Notice, the reader is a copy, so the caller's reader is still positioned at the beginning.
+         */
+        static void EnsureValues(Utf8JsonReader reader, int maxValues)
+        {
+            var count = 0;
+            while (reader.Read())
+            {
+                if (reader.TokenType == JsonTokenType.PropertyName)
+                    continue;
+                if (reader.TokenType != JsonTokenType.EndObject && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    if (++count > maxValues)
+                        throw new HyperlambdaException($"The JSON has more than {maxValues} values", true, 413);
+                }
+                else if (reader.CurrentDepth == 0)
+                {
+                    return;
+                }
+            }
+        }
 
         /*
          * Reads the value the reader is positioned at, which is an object or an array, adding its content to node.
