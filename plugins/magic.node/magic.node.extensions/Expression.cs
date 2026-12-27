@@ -191,6 +191,16 @@ namespace magic.node.extensions
             }
         }
 
+        /// <summary>
+        /// Forward evaluates every expression found in all descendants of the specified node, unwrapping lists, and
+        /// including the expressions in nodes that are added as a consequence of doing so.
+        /// </summary>
+        /// <param name="node">Node whose descendants we should forward evaluate.</param>
+        public static void UnwrapDescendants(Node node)
+        {
+            UnwrapDescendants(node, 0);
+        }
+
         #region [ -- Overrides -- ]
 
         /// <inheritdoc />
@@ -251,6 +261,34 @@ namespace magic.node.extensions
         }
 
         /*
+         * Upper bound on the number of iterators one expression may hold. The iterators are chained lazily,
+         * one enumerable inside the next, so evaluating an expression recurses as deep as it has iterators -
+         * an uncatchable stack overflow past a few hundred thousand. The limit is far above any real
+         * expression, so it only ever rejects one built to overflow the stack.
+         */
+        const int MaxIterators = 1024;
+
+        /*
+         * Upper bound on the nesting UnwrapDescendants descends into. An expression leading to a node containing the
+         * expression itself adds a new copy of it each time it is unwrapped, and would never stop without it.
+         */
+        const int MaxUnwrapDepth = 256;
+
+        static void UnwrapDescendants(Node node, int depth)
+        {
+            if (depth > MaxUnwrapDepth)
+                throw new HyperlambdaException("Lambda is nested too deeply to unwrap");
+
+            foreach (var idx in node.Children)
+            {
+                // Unwrapping before descending, such that expressions in the nodes this adds are unwrapped too.
+                if (idx.Value is Expression ex)
+                    UnwrapNode(idx, ex, true);
+                UnwrapDescendants(idx, depth + 1);
+            }
+        }
+
+        /*
          * Parses your expression resulting in a chain of iterators.
          *
          * Walks the text by index, only allocating a builder for iterators containing a quoted string.
@@ -272,6 +310,8 @@ namespace magic.node.extensions
                 if (idx == '/')
                 {
                     result.Add(new Iterator(Content(expression, segment, position, quoted)));
+                    if (result.Count > MaxIterators)
+                        throw new HyperlambdaException($"Expression has too many iterators, maximum is {MaxIterators}");
                     quoted = null;
                     segment = ++position; // Discarding the '/' character.
                 }

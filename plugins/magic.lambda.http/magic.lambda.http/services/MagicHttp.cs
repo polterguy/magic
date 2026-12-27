@@ -42,6 +42,9 @@ namespace magic.lambda.http.services
                 { "Accept", ApplicationJson },
             };
 
+        // Characters ending the base of an URL, which is its scheme and host.
+        static readonly char[] _endOfBase = ['/', '?', '#'];
+
         // Maximum number of redirect hops followed for one invocation.
         const int MaxRedirects = 10;
 
@@ -268,6 +271,38 @@ namespace magic.lambda.http.services
             return CreateRedirectRequest(method, previous, headers, target, response.StatusCode);
         }
 
+        /*
+         * Exchanges the {placeholders} of the URL with their values.
+         *
+         * A value in the path or the query is encoded, such that it is always one path segment, or one query value,
+         * and never can change which resource the URL leads to. The base of the URL is the author's choice of
+         * server, and is used as is.
+         */
+        static string ApplyUrlParams(string url, IEnumerable<Node> urlParams)
+        {
+            var scheme = url.IndexOf("://", StringComparison.Ordinal);
+            var start = url.IndexOfAny(_endOfBase, scheme == -1 ? 0 : scheme + 3);
+            var head = start == -1 ? url : url.Substring(0, start);
+            var tail = start == -1 ? "" : url.Substring(start);
+            foreach (var idx in urlParams)
+            {
+                var name = "{" + idx.Name + "}";
+                if (!head.Contains(name) && !tail.Contains(name))
+                    throw new HyperlambdaException($"Could not find {name} argument in URL");
+
+                var value = idx.GetEx<string>();
+                head = head.Replace(name, value);
+                if (!tail.Contains(name))
+                    continue;
+
+                // These are not changed by encoding them, and would remove a part of the path.
+                if (value is "." or "..")
+                    throw new HyperlambdaException($"'{value}' is not a legal value for the {name} argument in the URL", true, 400);
+                tail = tail.Replace(name, Uri.EscapeDataString(value ?? ""));
+            }
+            return head + tail;
+        }
+
         /// <summary>
         /// Creates a new HTTP request message and returns to caller.
         /// </summary>
@@ -304,15 +339,7 @@ namespace magic.lambda.http.services
             var urlParams = input.Children.FirstOrDefault(x => x.Name == "url-params");
             if (urlParams != null)
             {
-                foreach (var idx in urlParams.Children)
-                {
-                    var name = "{" + idx.Name + "}";
-                    if (!url.Contains(name))
-                        throw new HyperlambdaException($"Could not find {name} argument in URL");
-
-                    var value = idx.GetEx<string>();
-                    url = url.Replace(name, value);
-                }
+                url = ApplyUrlParams(url, urlParams.Children);
             }
 
             // Retrieving query parameters.

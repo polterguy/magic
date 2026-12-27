@@ -619,5 +619,33 @@ whitelist
             });
             Assert.Equal(2, hops);
         }
+
+        [Theory]
+        [InlineData("5", "https://foo.com/users/5/x")]
+        [InlineData("../admin?a=b#c", "https://foo.com/users/..%2Fadmin%3Fa%3Db%23c/x")]
+        [InlineData("a b", "https://foo.com/users/a%20b/x")]
+        public async Task HttpGet_UrlParams_AreEncoded(string value, string expected)
+        {
+            await Common.EvaluateAsync($@"
+http.get:""https://{{host}}/users/{{id}}/x""
+   url-params
+      host:foo.com
+      id:""{value}""", (request, _) =>
+            {
+                Assert.Equal(expected, request.RequestUri.AbsoluteUri);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            });
+        }
+
+        [Theory]
+        [InlineData(".")]
+        [InlineData("..")]
+        public async Task HttpGet_UrlParams_RelativeSegment_Throws(string value)
+        {
+            await Assert.ThrowsAsync<HyperlambdaException>(() => Common.EvaluateAsync($@"
+http.get:""https://foo.com/users/{{id}}/x""
+   url-params
+      id:""{value}""", (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK))));
+        }
     }
 }

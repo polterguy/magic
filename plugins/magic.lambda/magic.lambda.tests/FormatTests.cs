@@ -54,5 +54,26 @@ format:x:-
             Assert.Equal("scalar", input.Children.First(x => x.Name == "kind").GetEx<string>());
             Assert.Equal(SlotValueMode.ValueOrExpression.ToString(), input.Children.First(x => x.Name == "mode").GetEx<string>());
         }
+
+        [Theory]
+        [InlineData("{0:D1000}")]
+        [InlineData("{0:N000001000}")]
+        [InlineData("{0,1000}")]
+        [InlineData("{0, -5000:N2}")]
+        [InlineData("{0,5:D5000}")]
+        public void Format_HugeWidthOrPrecision_Throws(string pattern)
+        {
+            Assert.Throws<HyperlambdaException>(() => Common.Evaluate($"format:int:1\n   pattern:\"{pattern}\""));
+        }
+
+        [Theory]
+        [InlineData("{0:D999}", 999)]
+        [InlineData("{0,999}", 999)]
+        [InlineData("Year 20260 {0:0000} 12345", 21)]
+        public void Format_OrdinaryPattern_Succeeds(string pattern, int length)
+        {
+            var lambda = Common.Evaluate($"format:int:1\n   pattern:\"{pattern}\"");
+            Assert.Equal(length, lambda.Children.First().Get<string>().Length);
+        }
     }
 }

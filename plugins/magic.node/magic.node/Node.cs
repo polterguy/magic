@@ -333,7 +333,9 @@ namespace magic.node
                 throw new InvalidOperationException("Node is nested too deeply to clone");
 
             var value = Value;
-            if (value is ICloneable cloner)
+            if (value is Node nodeValue)
+                value = nodeValue.Clone(depth + 1); // A node held as a value is cloned under the same depth budget, so a node that is its own value cannot recurse forever.
+            else if (value is ICloneable cloner)
                 value = cloner.Clone();
 
             var result = new Node(Name, value);

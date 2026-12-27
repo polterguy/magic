@@ -2,7 +2,9 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
+using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Globalization;
 using magic.node;
 using magic.node.extensions;
@@ -27,6 +29,12 @@ namespace magic.lambda.change
         SignatureType = typeof(global::magic.lambda.signatures.FormatSignature))]
     public class Format : ISlot
     {
+        // Matches an "{index,width:precision}" item having a width or a precision of 4 digits or more.
+        static readonly Regex _hugePattern = new(
+            @"\{\s*\d+\s*(,\s*-?\s*\d{4,}|(,[^:{}]*)?:\s*[A-Za-z]\d{4,}\s*\})",
+            RegexOptions.Compiled,
+            TimeSpan.FromSeconds(1));
+
         /// <summary>
         /// Implementation of signal
         /// </summary>
@@ -36,6 +44,11 @@ namespace magic.lambda.change
         {
             var value = input.GetEx<object>();
             var pattern = input.Children.First(x => x.Name == "pattern").GetEx<string>();
+
+            // Both the width and the precision decide how long the result becomes, so a tiny pattern could fill all memory.
+            if (_hugePattern.IsMatch(pattern))
+                throw new HyperlambdaException("The width and precision of a [format] [pattern] cannot exceed 999");
+
             var culture = CultureInfo.InvariantCulture;
             var cultureNode = input.Children.FirstOrDefault(x => x.Name == "culture");
             if (cultureNode != null)

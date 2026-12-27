@@ -9,6 +9,7 @@
 
 // Exchanging dynamic parts of URL.
 .args
+.url-params
 for-each:x:@.arguments/*
    .tmp
    set-value:x:@.tmp
@@ -21,11 +22,9 @@ for-each:x:@.arguments/*
          get-value:x:@.tmp
       .lambda
 
-         // Replacing dynamic parts of URL.
-         set-value:x:@.url
-            strings.replace:x:@.url
-               get-value:x:@.tmp
-               get-value:x:@.dp/#
+         // Dynamic part of URL, which is encoded and substituted as we invoke the endpoint.
+         add:x:@.url-params
+            get-nodes:x:@.dp/#
    else
 
       // Not a dynamic argument.
@@ -36,9 +35,13 @@ for-each:x:@.arguments/*
 add:x:../*/http.get/*/query
    get-nodes:x:@.args/*
 
+add:x:../*/http.get/*/url-params
+   get-nodes:x:@.url-params/*
+
 // Invoking HTTP endpoint.
 http.get:x:@.url
    convert:true
+   url-params
    query
 
 // Making sure invocation was a success.

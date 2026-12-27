@@ -5,6 +5,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
+using magic.node;
 using magic.node.extensions;
 
 namespace magic.lambda.tests
@@ -161,6 +162,23 @@ or
    .:bool:false
    .:bool:false");
             Assert.False((bool)lambda.Children.Skip(1).First().Value);
+        }
+
+        [Fact]
+        public async Task DeeplyNestedOr_ThrowsInsteadOfOverflowingTheStack()
+        {
+            var root = new Node();
+            var current = root;
+            for (var idx = 0; idx < 20_000; idx++)
+            {
+                var child = new Node("or");
+                current.Add(child);
+                current = child;
+            }
+            current.Add(new Node(".", true));
+            var signaler = Common.GetSignaler();
+            var exception = await Assert.ThrowsAsync<HyperlambdaException>(() => signaler.SignalAsync("eval", root));
+            Assert.Contains("nested too deeply", exception.Message);
         }
     }
 }
