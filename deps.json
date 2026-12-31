@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-30T11:53:10Z",
+ "generated": "2026-12-31T12:19:40Z",
  "commit": "544fbbe0f9ef5649816abf75717d73f590054b60",
  "open": {
   "critical": 0,
-  "high": 2,
-  "moderate": 1,
+  "high": 4,
+  "moderate": 2,
   "low": 0
  },
- "open-count": 3,
+ "open-count": 6,
  "suppressed": {
   "critical": 0,
   "high": 0,
@@ -15,8 +15,19 @@
   "low": 0
  },
  "suppressed-count": 0,
- "findings-count": 3,
+ "findings-count": 6,
  "findings": [
+  {
+   "ecosystem": "npm",
+   "package": "@isaacs/nonrecursive-glob-match",
+   "version": "1.0.1 - 1.1.10",
+   "severity": "moderate",
+   "advisory": "https://github.com/advisories/GHSA-69rp-mmxg-f33g",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
   {
    "ecosystem": "npm",
    "package": "es-toolkit",
@@ -30,10 +41,32 @@
   },
   {
    "ecosystem": "npm",
+   "package": "js-yaml",
+   "version": "4.0.0 - 4.3.2",
+   "severity": "high",
+   "advisory": "https://github.com/advisories/GHSA-2xrw-5p2q-h55j",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
+  {
+   "ecosystem": "npm",
    "package": "minimatch",
    "version": "11.0.0 - 11.0.24",
    "severity": "moderate",
    "advisory": "https://github.com/advisories/GHSA-p9q2-3w37-w9wr",
+   "projects": 1,
+   "suppressed": false,
+   "reason": null,
+   "fix": true
+  },
+  {
+   "ecosystem": "npm",
+   "package": "ws",
+   "version": "7.0.0 - 7.5.15",
+   "severity": "high",
+   "advisory": "https://github.com/advisories/GHSA-rx28-c24h-x234",
    "projects": 1,
    "suppressed": false,
    "reason": null,
