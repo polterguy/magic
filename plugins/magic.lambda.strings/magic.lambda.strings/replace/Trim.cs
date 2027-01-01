@@ -78,29 +78,27 @@ namespace magic.lambda.strings.replace
         {
             var original = input.GetEx<string>();
             var what = input.Children.FirstOrDefault()?.GetEx<string>();
-            switch(input.Name)
+
+            /*
+             * Trimming whitespace if we were not given anything to trim, and otherwise with a set, such that
+             * the time does not depend upon the length of what to trim.
+             */
+            var set = string.IsNullOrEmpty(what) ? null : what.ToHashSet();
+            bool ShouldTrim(char ch) => set?.Contains(ch) ?? char.IsWhiteSpace(ch);
+
+            var start = 0;
+            var end = original.Length;
+            if (input.Name != "strings.trim-end")
             {
-                case "strings.trim-start":
-                    if (string.IsNullOrEmpty(what))
-                        input.Value = original.TrimStart();
-                    else
-                        input.Value = original.TrimStart(what.ToCharArray());
-                    break;
-
-                case "strings.trim-end":
-                    if (string.IsNullOrEmpty(what))
-                        input.Value = original.TrimEnd();
-                    else
-                        input.Value = original.TrimEnd(what.ToCharArray());
-                    break;
-
-                default:
-                    if (string.IsNullOrEmpty(what))
-                        input.Value = original.Trim();
-                    else
-                        input.Value = original.Trim(what.ToCharArray());
-                    break;
+                while (start < end && ShouldTrim(original[start]))
+                    start++;
             }
+            if (input.Name != "strings.trim-start")
+            {
+                while (end > start && ShouldTrim(original[end - 1]))
+                    end--;
+            }
+            input.Value = original[start..end];
         }
 
         #endregion

@@ -38,7 +38,8 @@ namespace magic.lambda.strings.misc
         {
             SanityCheck(input);
             await signaler.SignalAsync("eval", input, skipWhitelist: true);
-            input.Value = input.GetEx<string>()?.Contains(input.Children.First().GetEx<string>()) ?? false;
+            var text = input.GetEx<string>();
+            input.Value = text != null && SearchHelpers.Contains(signaler, text, input.Children.First().GetEx<string>());
             input.Clear(); // House cleaning.
         }
 

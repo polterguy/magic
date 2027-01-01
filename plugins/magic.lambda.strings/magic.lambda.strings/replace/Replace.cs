@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
+using magic.lambda.strings.misc;
 
 namespace magic.lambda.strings.replace
 {
@@ -44,7 +45,7 @@ namespace magic.lambda.strings.replace
             var with = input.Children.Skip(1).FirstOrDefault()?.GetEx<string>() ?? "";
 
             // Substituting.
-            input.Value = original.Replace(what, with);
+            input.Value = SearchHelpers.Replace(signaler, original, what, with);
         }
 
         #region [ -- Private helper methods -- ]
