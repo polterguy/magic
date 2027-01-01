@@ -57,7 +57,7 @@ namespace magic.lambda.strings.replace
             var with = input.Children.Skip(1).First().GetEx<string>();
 
             // Substituting, with a set such that the time does not depend upon the length of what to keep.
-            var keep = what?.ToHashSet();
+            var keep = what.ToHashSet();
             var result = new StringBuilder();
             foreach (var idx in original)
             {
