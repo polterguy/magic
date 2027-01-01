@@ -217,6 +217,9 @@ namespace magic.endpoint.controller
                 if (response.Content is string strResponse)
                     return new ContentResult { Content = strResponse, StatusCode = response.Result };
 
+                // File results don't have a status code of their own, hence setting it here.
+                Response.StatusCode = response.Result;
+
                 if (response.Content is byte[] bytesResponse)
                     return new FileContentResult(bytesResponse, Response.ContentType);
 
