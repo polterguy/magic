@@ -87,6 +87,24 @@ namespace magic.endpoint.tests
             Assert.Equal(200, content.StatusCode);
         }
 
+        [Theory]
+        [InlineData(200, false)]
+        [InlineData(200, true)]
+        [InlineData(404, false)]
+        [InlineData(404, true)]
+        public async Task FilesKeepTheirStatusCode(int status, bool stream)
+        {
+            _response = new MagicResponse { Content = stream ? new MemoryStream(Bytes) : Bytes, Result = status };
+            _response.Headers["Content-Type"] = "text/html";
+            _context.RequestServices = new ServiceCollection().AddLogging().AddMvcCore().Services.BuildServiceProvider();
+
+            var result = await Run("GET");
+            await result.ExecuteResultAsync(new ActionContext { HttpContext = _context });
+
+            Assert.Equal(status, _context.Response.StatusCode);
+            Assert.Equal(Bytes, ((MemoryStream)_context.Response.Body).ToArray());
+        }
+
         [Fact]
         public async Task NullUrlBecomesEmpty()
         {

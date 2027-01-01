@@ -41,7 +41,7 @@ export default function TaskSection(
     setRunning(task.id);
     try {
       await executeTask(task.id);
-      showToast('Task ' + task.id + ' executed');
+      showToast('Task ' + task.id + ' started. If it fails, the error is in the log.');
     } catch (err) {
       showError(err);
     } finally {

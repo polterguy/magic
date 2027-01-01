@@ -60,6 +60,16 @@ if
       io.file.save:x:@strings.concat
          .:
 
+      // Turning on WAL mode, which SQLite stores in the file, such that readers and writers don't block each other.
+      strings.concat
+         .:[
+         get-value:x:@.arguments/*/connectionString
+         .:|
+         get-value:x:@.arguments/*/databaseName
+         .:]
+      sqlite.connect:x:@strings.concat
+         sqlite.execute:"PRAGMA journal_mode=WAL;"
+
       // Flushing SQLite connections cache.
       sqlite.connections.flush
 

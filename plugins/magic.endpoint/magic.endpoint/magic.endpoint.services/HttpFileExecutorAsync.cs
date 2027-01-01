@@ -155,7 +155,7 @@ namespace magic.endpoint.services
                 if (redirectNode != null)
                 {
                     var idxRedirect = redirectNode.Children.FirstOrDefault(
-                        n => n.Children.Any(x => x.Name == "from" && x.Get<string>() == request.URL));
+                        n => n.Children.Any(x => x.Name == "from" && x.Get<string>()?.TrimStart('/') == request.URL));
                     if (idxRedirect != null)
                     {
                         // Redirecting.

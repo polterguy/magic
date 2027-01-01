@@ -70,7 +70,10 @@ describe('execute', () => {
     const { result, setWaiting } = mount();
     await act(() => result.current.execute(task));
     expect(api.executeTask).toHaveBeenCalledWith('nightly');
-    expect(toasts[0]).toMatchObject({ text: 'Task nightly executed', isError: false });
+    expect(toasts[0]).toMatchObject({
+      text: 'Task nightly started. If it fails, the error is in the log.',
+      isError: false,
+    });
     expect(setWaiting.mock.calls).toEqual([[true], [false]]);
   });
 

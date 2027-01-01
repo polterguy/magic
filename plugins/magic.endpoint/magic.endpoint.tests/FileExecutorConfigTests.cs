@@ -202,6 +202,19 @@ namespace magic.endpoint.tests
             Assert.Equal("/newer", (await Get(executor, "old")).Headers["Location"]);
         }
 
+        [Theory]
+        [InlineData("old")]
+        [InlineData("/old")]
+        public async Task Redirects_WorkWithAndWithoutALeadingSlash(string from)
+        {
+            WriteConfig($"redirect\n   .\n      from:{from}\n      to:/new\nspa_enabled:false\n");
+            var executor = Create(new CountingFiles());
+            var response = await Get(executor, "old");
+            Assert.Equal(301, response.Result);
+            Assert.Equal("/new", response.Headers["Location"]);
+            Assert.Equal(404, (await Get(executor, "older")).Result);
+        }
+
         [Fact]
         public async Task SpaMode_ServesTheIndexForUnknownUrls_AndFollowsTheConfig()
         {

@@ -113,6 +113,9 @@ slots.create:magic.modules.ensure-database
                   io.file.save:x:-
                      .:
                   sqlite.connect:x:@.arguments/*/database
+
+                     // Turning on WAL mode, which SQLite stores in the file, such that readers and writers don't block each other.
+                     sqlite.execute:"PRAGMA journal_mode=WAL;"
                      sqlite.execute:x:@io.file.load
 
             // Doing some basic logging.
