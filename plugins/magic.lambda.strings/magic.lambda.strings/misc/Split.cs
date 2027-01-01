@@ -2,7 +2,6 @@
  * Magic Cloud, copyright (c) 2023 AINIRO.IO, Ltd. See the attached LICENSE file for details. For license inquiries you can send an email to team@ainiro.io
  */
 
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using magic.node;
@@ -46,8 +45,8 @@ namespace magic.lambda.strings.misc
             var splitOn = input.Children.Where(x => x.Name == ".").Select(x => x.GetEx<string>()).ToArray<string>();
 
             input.Clear();
-            input.AddRange(split
-                .Split(splitOn, StringSplitOptions.RemoveEmptyEntries)
+            input.AddRange(SearchHelpers
+                .Split(signaler, split, splitOn)
                 .Select(x => new Node("", x)));
         }
 

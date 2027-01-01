@@ -56,11 +56,12 @@ namespace magic.lambda.strings.replace
             var what = input.Children.First().GetEx<string>();
             var with = input.Children.Skip(1).First().GetEx<string>();
 
-            // Substituting.
+            // Substituting, with a set such that the time does not depend upon the length of what to keep.
+            var keep = what?.ToHashSet();
             var result = new StringBuilder();
             foreach (var idx in original)
             {
-                if (what.Contains(idx))
+                if (keep.Contains(idx))
                     result.Append(idx);
                 else
                     result.Append(with);
