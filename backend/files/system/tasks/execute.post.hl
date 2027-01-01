@@ -12,8 +12,18 @@ insert-before:x:./*/fork/0
    get-nodes:x:@.arguments
 fork
 
-   // Executing task.
-   tasks.execute:x:@.arguments/*/id
+   // Making sure we log exceptions, since nobody is waiting for the thread to finish.
+   try
+
+      // Executing task.
+      tasks.execute:x:@.arguments/*/id
+
+   .catch
+
+      // Logging exception.
+      log.error:Unhandled exception while executing task
+         task:x:@.arguments/@.arguments/*/id
+         error:x:@.arguments/*/message
 
 // Returning success to caller.
 return
