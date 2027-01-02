@@ -27,6 +27,10 @@
  * holds a full BPE vocabulary - a single request naming hundreds of fake models can
  * permanently pin hundreds of megabytes, growing until the process runs out of
  * memory. Grant it per role only where untrusted callers cannot reach it.
+ *
+ * [markdown2html] is deliberately absent too: a long text of links that are never closed
+ * keeps the Markdown library busy for many minutes, and the sandbox timeout cannot stop
+ * it. Grant it per role only where untrusted callers cannot reach it.
  */
 export const DEFAULT_BASE_SLOTS = [
   'add',
@@ -66,7 +70,6 @@ export const DEFAULT_BASE_SLOTS = [
   'lambda2xml',
   'lt',
   'lte',
-  'markdown2html',
   'mt',
   'mte',
   'neq',

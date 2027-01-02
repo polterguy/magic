@@ -13,14 +13,17 @@ namespace magic.lambda.strings.misc
     /// <summary>
     /// Shared helper for slots searching for a string inside of another string.
     ///
-    /// Searching for a long string can take time proportional to the length of both strings multiplied, and
-    /// the .NET methods cannot be cancelled. Hence, a long string is searched for in small windows, checking
-    /// if execution has been cancelled between each window, such that [execution.timeout] stops the search.
+    /// Searching for a long string can take time proportional to the length of both strings multiplied, and so
+    /// can splitting on many separators, and the .NET methods cannot be cancelled. Hence, these are searched
+    /// for in small windows, checking if execution has been cancelled between each window, such that [execution.timeout] stops the search.
     /// </summary>
     internal static class SearchHelpers
     {
         // Searching for a string no longer than this is fast enough to leave it to .NET.
         const int LongSearch = 256;
+
+        // Splitting on no more separators than this is fast enough to leave it to .NET, which tries every separator at every position.
+        const int ManySeparators = 16;
 
         // Number of positions searched between each time we check if execution has been cancelled.
         const int WindowSize = 1024;
@@ -60,7 +63,7 @@ namespace magic.lambda.strings.misc
         /// </summary>
         internal static IEnumerable<string> Split(ISignaler signaler, string text, string[] separators)
         {
-            if (!separators.Any(IsLong))
+            if (separators.Length <= ManySeparators && !separators.Any(IsLong))
                 return text.Split(separators, StringSplitOptions.RemoveEmptyEntries);
 
             var context = signaler.GetExecutionContext();

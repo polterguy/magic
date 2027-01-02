@@ -185,6 +185,28 @@ namespace magic.lambda.validators.tests
             Assert.Throws<HyperlambdaException>(() => signaler.Signal("validators.enum", args));
         }
 
+        [Fact]
+        public void VerifyEnum_ManyValuesAndOptions()
+        {
+            var signaler = Common.Initialize();
+            var values = new Node(".values", null, Enumerable.Repeat(0, 300000).Select(_ => new Node(".", "last")));
+            var args = new Node("validators.enum", Expression.Create("../*/.values/*"));
+            args.AddRange(Enumerable.Repeat(0, 300000).Select(_ => new Node(".", "other")));
+            args.Add(new Node(".", "last"));
+            _ = new Node("", null, new[] { values, args });
+            signaler.Signal("validators.enum", args);
+            Assert.Empty(args.Children);
+        }
+
+        [Fact]
+        public void VerifyEnum_MessageListsEveryOption()
+        {
+            var signaler = Common.Initialize();
+            var args = new Node("", "bar1", new Node[] { new Node("", "foo"), new Node("", "bar"), new Node("", "bar") });
+            var error = Assert.Throws<HyperlambdaException>(() => signaler.Signal("validators.enum", args));
+            Assert.Equal("'bar1' is not a valid enum of ['foo', 'bar', 'bar'] for [value of node]", error.Message);
+        }
+
         #pragma warning disable S2699
         [Fact]
         public void VerifyMandatory()

@@ -30,8 +30,8 @@ namespace magic.node.extensions
         {
             {"*", (identity, input) => input.SelectMany(x => x.Children)},
             {"#", (identity, input) => input.Select(x => x.Value as Node)},
-            {"-", (identity, input) => input.Select(x => x.Previous ?? x.Parent.Children.Last())},
-            {"+", (identity, input) => input.Select(x => x.Next ?? x.Parent.Children.First())},
+            {"-", (identity, input) => Siblings(input, -1)},
+            {"+", (identity, input) => Siblings(input, 1)},
             {".", (identity, input) => input.Select(x => x.Parent).Distinct()},
             {"**", (identity, input) => AllDescendants(input)},
             {"--", (identity, input) => AllAncestors(input)},
@@ -85,7 +85,7 @@ namespace magic.node.extensions
             {'[', (value) => {
                 if (value.Contains('|'))
                 {
-                    var names = value.Substring(1, value.Length - 2).Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+                    var names = value.Substring(1, value.Length - 2).Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
                     return (identity, input) => SubscriptIterator(
                         input,
                         names);
@@ -341,6 +341,43 @@ namespace magic.node.extensions
         }
 
         /*
+         * Helper method returning the sibling at the specified offset, being -1 or 1, for the '-' and '+' iterators,
+         * starting over from the other end of the list when there is none.
+         *
+         * Notice, a node does not know its own position amongst its siblings. The input is normally in the same order
+         * as the siblings are, so we look for each node close to where we found the one before it, instead of
+         * searching from the beginning of the list every time.
+         */
+        static IEnumerable<Node> Siblings(IEnumerable<Node> input, int offset)
+        {
+            var position = -1;
+            return input.Select(x =>
+            {
+                position = position == -1 ? x.Parent.IndexOf(x) : FindPosition(x, position);
+                var count = x.Parent.ChildCount;
+                return x.Parent.ChildAt((position + offset + count) % count);
+            });
+        }
+
+        /*
+         * Returns the position of the specified node amongst its siblings, searching outwards in both directions
+         * from the specified position.
+         */
+        static int FindPosition(Node node, int near)
+        {
+            var parent = node.Parent;
+            var after = Math.Min(near, parent.ChildCount - 1);
+            var before = after - 1;
+            while (true)
+            {
+                if (after < parent.ChildCount && ReferenceEquals(parent.ChildAt(after++), node))
+                    return after - 1;
+                if (before >= 0 && ReferenceEquals(parent.ChildAt(before--), node))
+                    return before + 1;
+            }
+        }
+
+        /*
          * Helper method to return all descendants recursively for the '**' iterator.
          */
         static IEnumerable<Node> AllDescendants(IEnumerable<Node> input)
@@ -442,7 +479,7 @@ namespace magic.node.extensions
          */
         static IEnumerable<Node> SubscriptIterator(
             IEnumerable<Node> input,
-            string[] names)
+            HashSet<string> names)
         {
             return input.Where(idx => names.Contains(idx.Name));
         }
