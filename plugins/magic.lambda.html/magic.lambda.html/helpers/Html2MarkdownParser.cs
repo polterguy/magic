@@ -439,11 +439,9 @@ namespace magic.lambda.html.slots.helpers
                     // Approximating colspan by padding, since Markdown cannot merge cells.
                     if (int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span))
                     {
-                        for (var idx = 1; idx < Math.Min(span, MaxColspan); idx++)
-                        {
-                            row.Add((string.Empty, cell.Name == "th"));
-                            padding++;
-                        }
+                        var extra = Math.Clamp(span, 1, MaxColspan) - 1;
+                        row.AddRange(Enumerable.Repeat((string.Empty, cell.Name == "th"), extra));
+                        padding += extra;
                         if (IsMostlyPadding(cells + padding, cells))
                             return false;
                     }
