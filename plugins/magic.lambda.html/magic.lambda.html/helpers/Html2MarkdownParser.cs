@@ -418,6 +418,8 @@ namespace magic.lambda.html.slots.helpers
         {
             rows = [];
             maxCols = 0;
+            var cells = 0;
+            var padding = 0;
             foreach (var tr in trNodes)
             {
                 var row = new List<(string Text, bool Header)>();
@@ -432,17 +434,36 @@ namespace magic.lambda.html.slots.helpers
                         return false;
                     row.Add((text, cell.Name == "th"));
 
+                    cells++;
+
                     // Approximating colspan by padding, since Markdown cannot merge cells.
                     if (int.TryParse(cell.GetAttributeValue("colspan", "1"), out var span))
                     {
-                        for (var idx = 1; idx < span; idx++)
+                        for (var idx = 1; idx < Math.Min(span, MaxColspan); idx++)
+                        {
                             row.Add((string.Empty, cell.Name == "th"));
+                            padding++;
+                        }
+                        if (IsMostlyPadding(cells + padding, cells))
+                            return false;
                     }
                 }
                 rows.Add(row);
                 maxCols = Math.Max(maxCols, row.Count);
             }
-            return true;
+            return !IsMostlyPadding((long)rows.Count * maxCols, cells);
+        }
+
+        // The largest colspan the HTML standard allows, which is also what browsers use for anything above it.
+        const int MaxColspan = 1000;
+
+        /*
+         * Returns true if a large table would be almost nothing but empty cells, in which case its text is rendered as prose.
+         * Every row is padded to the widest one, so otherwise a tiny page could fill all memory.
+         */
+        static bool IsMostlyPadding(long total, long cells)
+        {
+            return total > 1000 && total > cells * 10;
         }
 
         /*

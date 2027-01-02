@@ -34,13 +34,13 @@ namespace magic.lambda.change
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
             await signaler.SignalAsync("eval", input, skipWhitelist: true);
-            Insert(input);
+            Insert(signaler, input);
             input.Clear();
         }
 
         #region [ -- Private helper methods -- ]
 
-        static void Insert(Node input)
+        static void Insert(ISignaler signaler, Node input)
         {
             // Looping through each destination.
             foreach (var idxDest in input.Evaluate().ToList()) // To avoid changing collection during enumeration
@@ -52,6 +52,7 @@ namespace magic.lambda.change
                  */
                 foreach (var idxSource in input.Children.SelectMany(x => x.Children).Reverse())
                 {
+                    signaler.ThrowIfCancelled(); // Every node inserted moves the ones after it.
                     idxDest.InsertAfter(idxSource.Clone()); // Cloning in case of multiple destinations.
                 }
             }

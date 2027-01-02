@@ -24,6 +24,8 @@ namespace magic.node.tests
         [InlineData("*/+/-", "0,1,2,3,4")]
         [InlineData("*/[d|c]/-", "1,2")]
         [InlineData("*/[a|c]/+", "1,3,0")]
+        [InlineData("3/--/[0,3]", "2,1,0")]
+        [InlineData("*/--/*/--", ",0,1,2,3")]
         public void Siblings(string expression, string expected)
         {
             var root = new Node("");
@@ -40,6 +42,7 @@ namespace magic.node.tests
         [InlineData("*/-")]
         [InlineData("*/+")]
         [InlineData("*/[b|c]/-")]
+        [InlineData("*/--")]
         public void SiblingsOfMany(string expression)
         {
             var root = CreateMany();

@@ -415,6 +415,17 @@ validators.regex:x:@.foo
         }
 
         [Fact]
+        public async Task VerifyRegex_Timeout_ManySlowValues()
+        {
+            // No single value is anywhere near the deadline, but all of them together would take minutes.
+            var value = new string('a', 24) + "b";
+            var values = new Node(".values", null, Enumerable.Repeat(0, 10000).Select(_ => new Node(".", value)));
+            var validator = new Node("validators.regex", Expression.Create("../*/.values/*"), new[] { new Node("regex", "^((a|aa)+$|a+b)") });
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await EvaluateWithDeadline(new Node("", null, new[] { values, validator }), TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
         public async Task VerifyRegex_WithinDeadline_01()
         {
             var exception = await Record.ExceptionAsync(async () => await EvaluateWithDeadline(@"
@@ -441,10 +452,14 @@ validators.regex:x:@.foo
 
         #region [ -- Private helper methods -- ]
 
-        static async Task<Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        static Task<Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        {
+            return EvaluateWithDeadline(HyperlambdaParser.Parse(hl), deadline);
+        }
+
+        static async Task<Node> EvaluateWithDeadline(Node lambda, TimeSpan deadline)
         {
             var signaler = Common.Initialize();
-            var lambda = HyperlambdaParser.Parse(hl);
             var context = new magic.signals.contracts.ExecutionContext("regex-timeout-test", new CancellationTokenSource());
             context.TrySetTimeout(deadline);
 

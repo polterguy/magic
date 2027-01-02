@@ -433,15 +433,28 @@ namespace magic.node.extensions
         {
             // Once we reach a node we have already returned, everything above it has been returned too.
             var visited = new HashSet<Node>();
+            var position = -1;
             foreach (var idx in input)
             {
-                var cur = idx.Previous ?? idx.Parent;
+                var cur = ElderOrParent(idx, ref position);
                 while (cur != null && visited.Add(cur))
                 {
                     yield return cur;
-                    cur = cur.Previous ?? cur.Parent;
+                    cur = ElderOrParent(cur, ref position);
                 }
             }
+        }
+
+        /*
+         * Returns the node's elder sibling, or its parent if it has none. The position is where the last node was found
+         * amongst its siblings, see [Siblings] for why.
+         */
+        static Node ElderOrParent(Node node, ref int position)
+        {
+            if (node.Parent == null)
+                return null;
+            position = position == -1 ? node.Parent.IndexOf(node) : FindPosition(node, position);
+            return position == 0 ? node.Parent : node.Parent.ChildAt(--position);
         }
 
         /*
