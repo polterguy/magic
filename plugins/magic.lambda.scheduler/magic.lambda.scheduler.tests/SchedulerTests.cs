@@ -297,6 +297,22 @@ create table task_due (
         }
 
         [Fact]
+        public async Task TaskScheduledFromCancelledSandboxStillRuns()
+        {
+            var mark = _prefix + "-sandboxed";
+            await _scheduler.CreateTaskAsync(new MagicTask("t1", "d", ".mark:" + mark + "\ntest.mark:x:@.mark"));
+            using var cancellation = new CancellationTokenSource();
+            Expression.StopWhen(cancellation.Token);
+            await _scheduler.ScheduleTaskAsync("t1", DateTime.UtcNow.AddMilliseconds(500));
+            Expression.StopWhen(CancellationToken.None);
+            await cancellation.CancelAsync();
+
+            await WaitForAsync(() => TestMark.Marks.Contains(mark));
+            await WaitForAsync(() => SchedulesOf("t1") == 0);
+            Assert.Equal(1, TestMark.Marks.Count(x => x == mark));
+        }
+
+        [Fact]
         public async Task RepeatingScheduleRunsAgainAndMovesItsDueDate()
         {
             var mark = _prefix + "-repeat";

@@ -666,6 +666,12 @@ namespace magic.lambda.scheduler.services
             IServiceCreator<ILogger> logFactory,
             TimerSchedule timerSchedule)
         {
+            /*
+             * A timer inherits what was in scope where it was created, and if that was inside of sandboxed code, the task
+             * would fail every time it is executed, if the sandboxed code was once cancelled.
+             */
+            Expression.StopWhen(CancellationToken.None);
+
             var (scheduleId, taskId, due, repetition, postpone) = timerSchedule;
             try
             {
