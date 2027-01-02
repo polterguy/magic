@@ -40,7 +40,7 @@ namespace magic.lambda.misc
             foreach (var idxDest in input.Evaluate())
             {
                 var destination = idxDest.Clone();
-                Transform(args, destination.Children);
+                Transform(signaler, args, destination.Children);
 
                 // Returning transformed template to caller.
                 input.MoveChildrenFrom(destination);
@@ -61,12 +61,14 @@ namespace magic.lambda.misc
         /*
          * Actual implementation that applies lambda object to destination.
          */
-        static void Transform(IEnumerable<Node> args, IEnumerable<Node> templateNodes, int depth = 0)
+        static void Transform(ISignaler signaler, IEnumerable<Node> args, IEnumerable<Node> templateNodes, int depth = 0)
         {
             if (depth > MaxDepth)
                 throw new HyperlambdaException($"[apply] template is nested too deeply, maximum is {MaxDepth}");
             foreach (var idx in templateNodes)
             {
+                signaler.ThrowIfCancelled(); // There might be many arguments to search through for every node.
+
                 if (idx.Value is string strValue &&
                     strValue.StartsWith('{') &&
                     strValue.EndsWith('}'))
@@ -93,7 +95,7 @@ namespace magic.lambda.misc
                 }
 
                 // Recursively invoking self
-                Transform(args, idx.Children, depth + 1);
+                Transform(signaler, args, idx.Children, depth + 1);
             }
         }
 
