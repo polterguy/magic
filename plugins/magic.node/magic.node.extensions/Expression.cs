@@ -19,6 +19,11 @@ namespace magic.node.extensions
     {
         readonly List<Iterator> _iterators;
 
+        /*
+         * Stops expressions from being evaluated once it is cancelled. Only set while sandboxed code is executing, see [StopWhen].
+         */
+        static readonly AsyncLocal<CancellationToken> _stop = new();
+
         /// <summary>
         /// Creates a new expression from its string representation.
         ///
@@ -149,6 +154,20 @@ namespace magic.node.extensions
         public IEnumerable<Iterator> Iterators { get { return _iterators; } }
 
         /// <summary>
+        /// Makes every expression evaluated from here on throw once the specified token is cancelled, also in the middle
+        /// of being evaluated, and in the threads started from here.
+        ///
+        /// Notice, intended for code we do not trust, since one expression can keep a thread busy for weeks, and the
+        /// time limit of an execution is otherwise only checked in between slots. When invoked from an async method, it
+        /// lasts until that method returns.
+        /// </summary>
+        /// <param name="token">Token to observe, or CancellationToken.None to evaluate expressions without observing any.</param>
+        public static void StopWhen(CancellationToken token)
+        {
+            _stop.Value = token;
+        }
+
+        /// <summary>
         /// Evaluates your expression from the given identity node.
         /// </summary>
         /// <param name="identity">Identity node from which your expression is evaluated.</param>
@@ -159,11 +178,15 @@ namespace magic.node.extensions
              * Evaluating all iterators sequentially, returning the results to caller,
              * starting from the identity node.
              */
+            var stop = _stop.Value;
+            stop.ThrowIfCancellationRequested();
             IEnumerable<Node> result = [identity];
             var last = _iterators.Count - 1;
             for (var idx = 0; idx <= last; idx++)
             {
                 result = _iterators[idx].Evaluate(identity, result);
+                if (stop.CanBeCanceled)
+                    result = Guard(result, stop);
 
                 /*
                  * Short circuiting when a step yields nothing. Only needed after the last iterator, and in front of one that is
@@ -175,6 +198,21 @@ namespace magic.node.extensions
                     return [];
             }
             return result;
+        }
+
+        /*
+         * Returns the same nodes, checking if we should stop for each of them.
+         *
+         * Notice, this must be a Select and not a loop, since LINQ then skips nodes without reading them, just as it does
+         * without the check. Otherwise "-/[1,1]" would throw for a root node, and only inside of sandboxed code.
+         */
+        static IEnumerable<Node> Guard(IEnumerable<Node> nodes, CancellationToken stop)
+        {
+            return nodes.Select(x =>
+            {
+                stop.ThrowIfCancellationRequested();
+                return x;
+            });
         }
 
         /// <summary>

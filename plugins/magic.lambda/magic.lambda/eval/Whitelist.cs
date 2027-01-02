@@ -72,6 +72,9 @@ namespace magic.lambda.eval
             if (unpinned != null)
                 throw new HyperlambdaException($"[{unpinned.Name}] must be pinned to a value inside a [whitelist]");
 
+            // Making sure one single expression cannot run past the time limit. Lasts until this method returns.
+            Expression.StopWhen(signaler.GetCancellationToken());
+
             var result = new Node();
             await signaler.ScopeAsync("slots.result", result, async () =>
             {
