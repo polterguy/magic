@@ -265,6 +265,17 @@ namespace magic.lambda.html.tests
             Assert.Contains("| Wide |  | Narrow |", markdown);
         }
 
+        [Theory]
+        [InlineData("<tr><td colspan=\"2000000000\">foo</td></tr><tr><td>bar</td></tr>")]
+        [InlineData("<tr><td colspan=\"600\">foo</td></tr><tr><td>bar</td></tr>")]
+        public void HugeColspanIsNotATable(string rows)
+        {
+            var markdown = Markdown("<table>" + rows + "</table>");
+            Assert.DoesNotContain("|", markdown);
+            Assert.Contains("foo", markdown);
+            Assert.Contains("bar", markdown);
+        }
+
         [Fact]
         public void PipesInCellsAreEscaped()
         {

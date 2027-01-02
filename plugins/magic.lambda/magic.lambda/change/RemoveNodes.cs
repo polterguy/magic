@@ -30,9 +30,10 @@ namespace magic.lambda.change
         /// <param name="input">Parameters passed from signaler</param>
         public void Signal(ISignaler signaler, Node input)
         {
-            foreach (var idx in input.Evaluate().ToList())
+            // Grouping by parent, such that each list of children is only walked once. ToList, since we change what we evaluate.
+            foreach (var idx in input.Evaluate().GroupBy(x => x.Parent).ToList())
             {
-                idx.UnTie();
+                idx.Key.RemoveRange(idx);
             }
         }
     }

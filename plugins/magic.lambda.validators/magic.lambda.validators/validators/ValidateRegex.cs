@@ -44,6 +44,7 @@ namespace magic.lambda.validators.validators
             var ex = new Regex(pattern, RegexOptions.None, MatchTimeout(signaler));
             Enumerator.Enumerate<string>(input, (value, name) =>
             {
+                signaler.ThrowIfCancelled(); // The timeout of the regular expression is for each value.
                 bool isMatch;
                 try
                 {

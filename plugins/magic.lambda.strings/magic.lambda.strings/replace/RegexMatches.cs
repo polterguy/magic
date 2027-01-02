@@ -56,6 +56,7 @@ namespace magic.lambda.strings.replace
             {
                 foreach (Match idx in ex.Matches(source))
                 {
+                    signaler.ThrowIfCancelled(); // The timeout of the regular expression is for each match.
                     input.Add(new Node(".", idx.Value));
                 }
             }

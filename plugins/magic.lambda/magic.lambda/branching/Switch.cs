@@ -35,7 +35,7 @@ namespace magic.lambda.branching
         /// <returns>An awaitable task.</returns>
         public async Task SignalAsync(ISignaler signaler, Node input)
         {
-            var executionNode = GetExecutionNode(input);
+            var executionNode = GetExecutionNode(signaler, input);
             if (executionNode != null)
                 await signaler.SignalAsync(executionNode.Name, executionNode);
         }
@@ -45,7 +45,7 @@ namespace magic.lambda.branching
         /*
          * Returns the node to execute, if any.
          */
-        static Node GetExecutionNode(Node input)
+        static Node GetExecutionNode(ISignaler signaler, Node input)
         {
             // Sanity checking invocation.
             SanityCheckInvocation(input);
@@ -64,6 +64,7 @@ namespace magic.lambda.branching
                     !executionNode.Children.Any() &&
                     executionNode.Name != DefaultName)
                 {
+                    signaler.ThrowIfCancelled(); // Finding the next node searches through all of them.
                     executionNode = executionNode.Next;
                 }
                 if (executionNode != null && !executionNode.Children.Any())

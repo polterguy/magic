@@ -3,6 +3,7 @@
  */
 
 using System.Linq;
+using System.Collections.Generic;
 using magic.node;
 using magic.node.extensions;
 using magic.signals.contracts;
@@ -31,9 +32,16 @@ namespace magic.lambda.validators.validators
         /// <param name="input">Arguments to signal.</param>
         public void Signal(ISignaler signaler, Node input)
         {
+            // Options are read once, and only as far as needed, since there might be many values to validate.
+            using var options = input.Children.Select(x => x.Get<string>()).GetEnumerator();
+            var legal = new HashSet<string>();
             Enumerator.Enumerate<string>(input, (value, name) =>
             {
-                if (!input.Children.Any(x2 => x2.Get<string>() == value))
+                while (!legal.Contains(value) && options.MoveNext())
+                {
+                    legal.Add(options.Current);
+                }
+                if (!legal.Contains(value))
                 {
                     var legalValues = input.Children.Select(x2 => "'" + x2.Get<string>() + "'");
                     var legalValueString = string.Join(", ", legalValues.ToArray());

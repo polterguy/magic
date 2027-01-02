@@ -31,6 +31,20 @@ strings.matches:x:-
         }
 
         [Fact]
+        public async Task Matches_Timeout_ManySlowMatches()
+        {
+            // No single match is anywhere near the deadline, but all of them together would take minutes.
+            var line = new string('a', 24) + "b\n";
+            var text = string.Concat(System.Linq.Enumerable.Repeat(line, 10000));
+            var lambda = new magic.node.Node("", null, new[]
+            {
+                new magic.node.Node("strings.matches", text, new[] { new magic.node.Node(".", "(?m)^((a|aa)+$|a+b)") })
+            });
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await EvaluateWithDeadline(lambda, TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
         public async Task Replace_Timeout_01()
         {
             var exception = await Assert.ThrowsAsync<HyperlambdaException>(async () =>
@@ -76,11 +90,15 @@ strings.regex-replace:x:-
 
         #region [ -- Private helper methods -- ]
 
-        static async Task<magic.node.Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        static Task<magic.node.Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        {
+            return EvaluateWithDeadline(HyperlambdaParser.Parse(hl), deadline);
+        }
+
+        static async Task<magic.node.Node> EvaluateWithDeadline(magic.node.Node lambda, TimeSpan deadline)
         {
             var services = Common.Initialize();
             var signaler = services.GetService(typeof(ISignaler)) as ISignaler;
-            var lambda = HyperlambdaParser.Parse(hl);
             var context = new magic.signals.contracts.ExecutionContext("regex-timeout-test", new CancellationTokenSource());
             context.TrySetTimeout(deadline);
 

@@ -112,6 +112,16 @@ namespace magic.node
         }
 
         /// <summary>
+        /// Returns the zero based index of the specified child, or -1 if it is not a child of this node.
+        /// </summary>
+        /// <param name="child">Child to find the index of.</param>
+        /// <returns>The index of the specified child, or -1.</returns>
+        public int IndexOf(Node child)
+        {
+            return _children?.IndexOf(child) ?? -1;
+        }
+
+        /// <summary>
         /// Your node's parent node, if any.
         ///
         /// Will be null if the node has no parents and is a root node.
@@ -290,6 +300,25 @@ namespace magic.node
                 value.Parent = null;
             else
                 throw new ArgumentException("Node does not belong to current node's children collection.");
+        }
+
+        /// <summary>
+        /// Removes the specified nodes from the node's children collection.
+        ///
+        /// Equivalent to invoking Remove once for each node, except it is a single pass through the children, since
+        /// removing one child at a time shifts the remaining children for each of them.
+        /// </summary>
+        /// <param name="values">Nodes to remove. Nodes that are not children of the current node are ignored.</param>
+        public void RemoveRange(IEnumerable<Node> values)
+        {
+            var removing = values.ToHashSet();
+            _children?.RemoveAll(x =>
+            {
+                if (!removing.Contains(x))
+                    return false;
+                x.Parent = null;
+                return true;
+            });
         }
 
         /// <summary>

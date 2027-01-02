@@ -185,6 +185,28 @@ namespace magic.lambda.validators.tests
             Assert.Throws<HyperlambdaException>(() => signaler.Signal("validators.enum", args));
         }
 
+        [Fact]
+        public void VerifyEnum_ManyValuesAndOptions()
+        {
+            var signaler = Common.Initialize();
+            var values = new Node(".values", null, Enumerable.Repeat(0, 300000).Select(_ => new Node(".", "last")));
+            var args = new Node("validators.enum", Expression.Create("../*/.values/*"));
+            args.AddRange(Enumerable.Repeat(0, 300000).Select(_ => new Node(".", "other")));
+            args.Add(new Node(".", "last"));
+            _ = new Node("", null, new[] { values, args });
+            signaler.Signal("validators.enum", args);
+            Assert.Empty(args.Children);
+        }
+
+        [Fact]
+        public void VerifyEnum_MessageListsEveryOption()
+        {
+            var signaler = Common.Initialize();
+            var args = new Node("", "bar1", new Node[] { new Node("", "foo"), new Node("", "bar"), new Node("", "bar") });
+            var error = Assert.Throws<HyperlambdaException>(() => signaler.Signal("validators.enum", args));
+            Assert.Equal("'bar1' is not a valid enum of ['foo', 'bar', 'bar'] for [value of node]", error.Message);
+        }
+
         #pragma warning disable S2699
         [Fact]
         public void VerifyMandatory()
@@ -393,6 +415,17 @@ validators.regex:x:@.foo
         }
 
         [Fact]
+        public async Task VerifyRegex_Timeout_ManySlowValues()
+        {
+            // No single value is anywhere near the deadline, but all of them together would take minutes.
+            var value = new string('a', 24) + "b";
+            var values = new Node(".values", null, Enumerable.Repeat(0, 10000).Select(_ => new Node(".", value)));
+            var validator = new Node("validators.regex", Expression.Create("../*/.values/*"), new[] { new Node("regex", "^((a|aa)+$|a+b)") });
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await EvaluateWithDeadline(new Node("", null, new[] { values, validator }), TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
         public async Task VerifyRegex_WithinDeadline_01()
         {
             var exception = await Record.ExceptionAsync(async () => await EvaluateWithDeadline(@"
@@ -419,10 +452,14 @@ validators.regex:x:@.foo
 
         #region [ -- Private helper methods -- ]
 
-        static async Task<Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        static Task<Node> EvaluateWithDeadline(string hl, TimeSpan deadline)
+        {
+            return EvaluateWithDeadline(HyperlambdaParser.Parse(hl), deadline);
+        }
+
+        static async Task<Node> EvaluateWithDeadline(Node lambda, TimeSpan deadline)
         {
             var signaler = Common.Initialize();
-            var lambda = HyperlambdaParser.Parse(hl);
             var context = new magic.signals.contracts.ExecutionContext("regex-timeout-test", new CancellationTokenSource());
             context.TrySetTimeout(deadline);
 

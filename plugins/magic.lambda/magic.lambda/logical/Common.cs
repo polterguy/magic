@@ -24,6 +24,7 @@ namespace magic.lambda.logical
         {
             foreach (var idx in input.Children)
             {
+                signaler.ThrowIfCancelled();
                 if (idx.Name != string.Empty && idx.Name.FirstOrDefault() != '.')
                 {
                     await signaler.SignalAsync(idx.Name, idx);

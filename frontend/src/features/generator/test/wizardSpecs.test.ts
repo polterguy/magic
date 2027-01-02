@@ -32,6 +32,7 @@ describe('DEFAULT_BASE_SLOTS', () => {
       'lambda2yaml',
       'crypto.password.verify',
       'openai.tokenize',
+      'markdown2html',
       'data.connect',
       'http.get',
     ]) {

@@ -78,7 +78,33 @@ namespace magic.lambda.strings.tests
             Assert.Equal("a|b|c|d", string.Join("|", result.Children.Select(x => x.Value)));
         }
 
+        [Fact]
+        public async Task ManySeparators_Timeout()
+        {
+            var separators = Enumerable.Range(0, 100000).Select(x => "b" + x).ToArray();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await Execute("strings.split", _text, TimeSpan.FromMilliseconds(50), separators));
+        }
+
+        [Fact]
+        public async Task ManySeparators_SameResultAsDotNet()
+        {
+            var random = new Random(42);
+            for (var idx = 0; idx < 2000; idx++)
+            {
+                var text = RandomString(random, 60);
+                var separators = Enumerable.Range(0, random.Next(17, 30)).Select(_ => RandomString(random, 4)).ToArray();
+                var result = await Execute("strings.split", text, null, separators);
+                Assert.Equal(text.Split(separators, StringSplitOptions.RemoveEmptyEntries), result.Children.Select(x => x.Value));
+            }
+        }
+
         #region [ -- Private helper methods -- ]
+
+        static string RandomString(Random random, int max)
+        {
+            return string.Concat(Enumerable.Range(0, random.Next(0, max)).Select(_ => "abcdef"[random.Next(6)]));
+        }
 
         static async Task<Node> Execute(string slot, string text, TimeSpan? timeout, params string[] arguments)
         {
